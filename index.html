@@ -136,6 +136,19 @@ input[type=file]{display:none}
 .tx-date{font-size:11px;color:#aaa;margin-top:2px}
 .tx-del{background:none;border:none;cursor:pointer;color:#ddd;padding:6px;border-radius:8px;font-size:16px;flex-shrink:0;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center}
 .tx-del:active{color:#c0392b;background:#fff0ee}
+.tx-edit{background:none;border:none;cursor:pointer;color:#ddd;padding:6px;border-radius:8px;font-size:16px;flex-shrink:0;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center}
+.tx-edit:active{color:#185FA5;background:#e6f1fb}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:500px){.modal-overlay{align-items:center}}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 20px 32px;width:100%;max-width:500px}
+@media(min-width:500px){.modal{border-radius:16px;padding:24px}}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:#aaa;padding:4px;line-height:1}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.btn-save{flex:1;padding:13px;background:#1a1a1a;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-save:active{background:#333}
+.btn-cancel{padding:13px 18px;background:none;border:1px solid #ddd;border-radius:10px;font-size:15px;color:#888;cursor:pointer}
+.btn-cancel:active{background:#f5f5f3}
 .badge-slip{font-size:10px;padding:2px 7px;border-radius:99px;background:#e6f1fb;color:#0C447C;margin-left:5px;vertical-align:middle;font-weight:600}
 .empty-state{text-align:center;padding:32px 16px;color:#bbb;font-size:14px;line-height:1.8}
 
@@ -512,7 +525,10 @@ function render(){
       <div class="tx-icon ${tx.fromSlip?'slip':tx.type}">${tx.fromSlip?'🧾':cat.icon}</div>
       <div class="tx-meta"><div class="tx-name">${tx.name}${badge}</div><div class="tx-sub">${cat.name}${tx.note?' · '+tx.note:''}</div></div>
       <div class="tx-right"><div class="tx-amount ${tx.type}">${tx.type==='expense'?'- ':'+ '}${fmt(tx.amount)}</div><div class="tx-date">${dateStr}</div></div>
-      <button class="tx-del" onclick="deleteTx('${tx.id}')" aria-label="ลบ">🗑</button>
+      <div style="display:flex;gap:2px;flex-shrink:0">
+        <button class="tx-edit" onclick="openEdit('${tx.id}')" aria-label="แก้ไข">✏️</button>
+        <button class="tx-del" onclick="deleteTx('${tx.id}')" aria-label="ลบ">🗑</button>
+      </div>
     </div>`;
   }).join('');
   const expItems=monthData.filter(t=>t.type==='expense');
@@ -539,6 +555,64 @@ function exportCSV(){
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download='expenses_'+mk+'.csv';a.click();
   URL.revokeObjectURL(url);
+}
+
+function openEdit(id){
+  const data=loadData();
+  const tx=data.find(t=>t.id===id);
+  if(!tx)return;
+  const isExp=tx.type==='expense';
+  const cats=isExp?CATS_EXPENSE:CATS_INCOME;
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.id='edit-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-title">แก้ไขรายการ<button class="modal-close" onclick="closeEdit()">×</button></div>
+    <div class="type-toggle">
+      <button class="type-btn ${isExp?'active expense':''}" id="edit-btn-expense" onclick="switchEditType('expense')">▲ รายจ่าย</button>
+      <button class="type-btn ${!isExp?'active income':''}" id="edit-btn-income" onclick="switchEditType('income')">▼ รายได้</button>
+    </div>
+    <div class="form-row three">
+      <div class="fg full"><label>รายการ</label><input type="text" id="edit-name" value="${tx.name.replace(/"/g,'&quot;')}"></div>
+      <div class="fg"><label>จำนวนเงิน (฿)</label><input type="number" id="edit-amount" value="${tx.amount}" inputmode="decimal"></div>
+      <div class="fg"><label>วันที่</label><input type="date" id="edit-date" value="${tx.date}"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>หมวดหมู่</label><select id="edit-cat">${cats.map(c=>`<option value="${c.id}" ${c.id===tx.cat?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select></div>
+      <div class="fg"><label>หมายเหตุ</label><input type="text" id="edit-note" value="${(tx.note||'').replace(/"/g,'&quot;')}"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveEdit('${tx.id}')">บันทึก</button>
+      <button class="btn-cancel" onclick="closeEdit()">ยกเลิก</button>
+    </div>
+  </div>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeEdit()});
+  document.body.appendChild(overlay);
+  window._editType=tx.type;
+}
+function switchEditType(t){
+  window._editType=t;
+  document.getElementById('edit-btn-expense').className='type-btn'+(t==='expense'?' active expense':'');
+  document.getElementById('edit-btn-income').className='type-btn'+(t==='income'?' active income':'');
+  const cats=t==='income'?CATS_INCOME:CATS_EXPENSE;
+  document.getElementById('edit-cat').innerHTML=cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+}
+function saveEdit(id){
+  const name=document.getElementById('edit-name').value.trim();
+  const amount=parseFloat(document.getElementById('edit-amount').value);
+  const date=document.getElementById('edit-date').value;
+  const cat=document.getElementById('edit-cat').value;
+  const note=document.getElementById('edit-note').value.trim();
+  if(!name||!amount||!date){toast('กรุณากรอกข้อมูลให้ครบ');return}
+  const data=loadData();
+  const idx=data.findIndex(t=>t.id===id);
+  if(idx===-1)return;
+  data[idx]={...data[idx],type:window._editType,name,amount,date,cat,note};
+  saveData(data);closeEdit();toast('✓ แก้ไขแล้ว: '+name);render();
+}
+function closeEdit(){
+  const el=document.getElementById('edit-overlay');
+  if(el)el.remove();
 }
 
 document.getElementById('inp-date').value=new Date().toISOString().split('T')[0];
