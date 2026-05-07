@@ -351,8 +351,12 @@ function renderQueue(){
 
 async function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)})}
 
-async function readSlipWithClaude(slip){
-  slip.status='reading';renderQueue();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function readSlipWithClaude(slip,retryCount=0){
+  slip.status='reading';
+  if(retryCount>0)slip.error='รอ rate limit... ('+retryCount+'/3)';
+  renderQueue();
   try{
     const b64=await fileToBase64(slip.file);
     const mediaType=slip.file.type||'image/jpeg';
@@ -370,6 +374,18 @@ async function readSlipWithClaude(slip){
         messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mediaType,data:b64}},{type:'text',text:'อ่านข้อมูลจาก slip นี้'}]}]
       })
     });
+    if(resp.status===429||resp.status===529){
+      if(retryCount<3){
+        const waitSec=[15,30,60][retryCount];
+        slip.error='โดน rate limit — รอ '+waitSec+' วินาที แล้ว retry...';
+        renderQueue();
+        await sleep(waitSec*1000);
+        return readSlipWithClaude(slip,retryCount+1);
+      }else{
+        slip.status='error';slip.error='โดน rate limit เกินรอบ — ลองใหม่ทีหลัง';
+        renderQueue();return;
+      }
+    }
     const data=await resp.json();
     if(!resp.ok)throw new Error(data.error?.message||'API error '+resp.status);
     const text=data.content?.find(c=>c.type==='text')?.text||'{}';
@@ -385,8 +401,13 @@ async function readSlipWithClaude(slip){
 
 async function processAll(){
   const btn=document.getElementById('process-btn');
-  btn.disabled=true;btn.textContent='⟳ กำลังอ่าน...';
-  for(const s of slipQueue.filter(s=>s.status==='pending'))await readSlipWithClaude(s);
+  btn.disabled=true;
+  const pending=slipQueue.filter(s=>s.status==='pending');
+  for(let i=0;i<pending.length;i++){
+    btn.textContent='⟳ กำลังอ่าน ('+( i+1)+'/'+pending.length+')';
+    await readSlipWithClaude(pending[i]);
+    if(i<pending.length-1)await sleep(1500);
+  }
   btn.textContent='✨ อ่าน Slip อัตโนมัติ';
   updateProcessBtn();
   showReviews();
