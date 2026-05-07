@@ -2,133 +2,157 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>บันทึกรายจ่าย — Krid</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>บันทึกรายจ่าย</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh;font-size:16px}
 
-  .container { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+.container{max-width:680px;margin:0 auto;padding:16px}
+@media(min-width:600px){.container{padding:24px 20px}}
 
-  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-  .top-bar h1 { font-size: 20px; font-weight: 600; }
-  .top-bar .subtitle { font-size: 13px; color: #888; margin-top: 2px; }
+.top-bar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px}
+.top-bar h1{font-size:18px;font-weight:700;line-height:1.2}
+@media(min-width:600px){.top-bar h1{font-size:20px}}
+.top-bar .subtitle{font-size:12px;color:#888;margin-top:3px}
+.export-btn{font-size:13px;padding:8px 14px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer;color:#555;white-space:nowrap;flex-shrink:0;min-height:40px}
+.export-btn:active{background:#f0f0f0}
 
-  .api-bar { background: #fff; border: 1px solid #e5e5e5; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
-  .api-bar label { font-size: 13px; color: #555; white-space: nowrap; }
-  .api-bar input { flex: 1; border: 1px solid #ddd; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-family: monospace; }
-  .api-bar input:focus { outline: none; border-color: #378ADD; }
-  .api-status { font-size: 12px; white-space: nowrap; }
-  .api-status.set { color: #3B6D11; }
-  .api-status.unset { color: #888; }
+.api-section{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.api-section-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:8px}
+.api-section-header span{font-size:13px;font-weight:600;color:#555}
+.api-status{font-size:12px;padding:3px 10px;border-radius:99px}
+.api-status.set{background:#eaf3de;color:#3B6D11}
+.api-status.unset{background:#f5f5f3;color:#999}
+.api-body{margin-top:12px;display:none}
+.api-body.open{display:block}
+.api-input-row{display:flex;gap:8px;align-items:center}
+.api-input-row input{flex:1;border:1px solid #ddd;border-radius:8px;padding:10px 12px;font-size:14px;font-family:monospace;min-width:0}
+.api-input-row input:focus{outline:none;border-color:#378ADD}
+.api-save-btn{padding:10px 16px;border:1px solid #3B6D11;border-radius:8px;background:#eaf3de;color:#3B6D11;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:42px}
+.api-save-btn:active{background:#d4ebbb}
+.api-hint{font-size:12px;color:#999;margin-top:8px;line-height:1.5}
+.api-hint a{color:#378ADD;text-decoration:none}
 
-  .month-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-  .month-nav button { border: 1px solid #e0e0e0; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; color: #555; display: flex; align-items: center; justify-content: center; }
-  .month-nav button:hover { background: #f0f0f0; }
-  .month-nav span { font-size: 16px; font-weight: 600; min-width: 130px; text-align: center; }
+.month-nav{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.month-nav button{border:1px solid #e0e0e0;background:#fff;border-radius:8px;width:36px;height:36px;cursor:pointer;font-size:18px;color:#555;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.month-nav button:active{background:#f0f0f0}
+.month-nav span{font-size:15px;font-weight:700;flex:1;text-align:center}
 
-  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
-  .sum-card { background: #fff; border: 1px solid #ebebeb; border-radius: 12px; padding: 16px; }
-  .sum-card .lbl { font-size: 12px; color: #888; margin-bottom: 6px; }
-  .sum-card .val { font-size: 22px; font-weight: 600; }
-  .sum-card.income .val { color: #3B6D11; }
-  .sum-card.expense .val { color: #c0392b; }
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.sum-card{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:12px 14px}
+@media(min-width:400px){.sum-card{padding:14px 16px}}
+.sum-card .lbl{font-size:11px;color:#888;margin-bottom:5px}
+@media(min-width:400px){.sum-card .lbl{font-size:12px}}
+.sum-card .val{font-size:16px;font-weight:700}
+@media(min-width:400px){.sum-card .val{font-size:18px}}
+@media(min-width:500px){.sum-card .val{font-size:20px}}
+.sum-card.income .val{color:#3B6D11}
+.sum-card.expense .val{color:#c0392b}
 
-  .card { background: #fff; border: 1px solid #ebebeb; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.card{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:16px;margin-bottom:14px}
+@media(min-width:600px){.card{padding:20px}}
+.card-title{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 
-  .upload-zone { border: 2px dashed #d0d0d0; border-radius: 10px; padding: 28px; text-align: center; cursor: pointer; transition: all .15s; margin-bottom: 14px; }
-  .upload-zone:hover, .upload-zone.drag { border-color: #378ADD; background: #f0f7ff; }
-  .upload-zone .icon { font-size: 32px; margin-bottom: 8px; }
-  .upload-zone p { font-size: 14px; color: #555; }
-  .upload-zone .hint { font-size: 12px; color: #999; margin-top: 4px; }
-  input[type=file] { display: none; }
+.upload-zone{border:2px dashed #d0d0d0;border-radius:10px;padding:24px 16px;text-align:center;cursor:pointer;transition:all .15s;margin-bottom:12px}
+.upload-zone:active,.upload-zone.drag{border-color:#378ADD;background:#f0f7ff}
+.upload-zone .icon{font-size:28px;margin-bottom:8px}
+.upload-zone p{font-size:14px;color:#555}
+.upload-zone .hint{font-size:12px;color:#999;margin-top:4px}
+input[type=file]{display:none}
 
-  .slip-queue { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-  .slip-item { display: flex; align-items: center; gap: 12px; background: #fafafa; border: 1px solid #ebebeb; border-radius: 10px; padding: 10px 14px; }
-  .slip-thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid #e0e0e0; flex-shrink: 0; }
-  .slip-info { flex: 1; min-width: 0; }
-  .slip-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .slip-status { font-size: 12px; margin-top: 3px; }
-  .slip-status.pending { color: #999; }
-  .slip-status.reading { color: #185FA5; }
-  .slip-status.done { color: #3B6D11; }
-  .slip-status.error { color: #c0392b; }
-  .slip-result { font-size: 12px; color: #666; margin-top: 2px; }
-  .slip-del { background: none; border: none; cursor: pointer; color: #aaa; padding: 4px; border-radius: 6px; font-size: 16px; }
-  .slip-del:hover { color: #c0392b; background: #fff0f0; }
+.slip-queue{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.slip-item{display:flex;align-items:center;gap:10px;background:#fafafa;border:1px solid #ebebeb;border-radius:10px;padding:10px 12px}
+.slip-thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid #e0e0e0;flex-shrink:0}
+.slip-info{flex:1;min-width:0}
+.slip-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip-status{font-size:12px;margin-top:3px}
+.slip-status.pending{color:#999}
+.slip-status.reading{color:#185FA5}
+.slip-status.done{color:#3B6D11}
+.slip-status.error{color:#c0392b}
+.slip-result{font-size:12px;color:#666;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip-del{background:none;border:none;cursor:pointer;color:#bbb;padding:6px;border-radius:6px;font-size:16px;flex-shrink:0;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center}
+.slip-del:active{color:#c0392b;background:#fff0ee}
 
-  .spin { display: inline-block; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+.spin{display:inline-block;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 
-  .btn { padding: 10px 18px; border: 1px solid #d0d0d0; border-radius: 8px; background: #f5f5f3; cursor: pointer; font-size: 14px; font-weight: 500; color: #333; transition: all .15s; }
-  .btn:hover:not(:disabled) { background: #e8e8e5; }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-  .btn-primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; width: 100%; padding: 12px; margin-top: 4px; }
-  .btn-primary:hover:not(:disabled) { background: #333; }
-  .btn-confirm { background: #eaf3de; color: #3B6D11; border-color: #97C459; flex: 1; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; }
-  .btn-skip { background: none; border: 1px solid #ddd; border-radius: 8px; padding: 10px 16px; cursor: pointer; font-size: 14px; color: #888; }
+.btn{padding:12px 18px;border:1px solid #d0d0d0;border-radius:10px;background:#f5f5f3;cursor:pointer;font-size:14px;font-weight:600;color:#333;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;transition:background .1s}
+.btn:active:not(:disabled){background:#e5e5e2}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a;margin-top:4px}
+.btn-primary:active:not(:disabled){background:#333}
+.btn-confirm{background:#eaf3de;color:#3B6D11;border:1px solid #97C459;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;flex:1;min-height:46px}
+.btn-confirm:active{background:#d4ebbb}
+.btn-skip{background:none;border:1px solid #ddd;border-radius:10px;padding:12px 16px;cursor:pointer;font-size:14px;color:#888;min-height:46px}
+.btn-skip:active{background:#f5f5f3}
 
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-  .form-row.three { grid-template-columns: 2fr 1fr 1fr; }
-  .fg { display: flex; flex-direction: column; gap: 5px; }
-  .fg label { font-size: 12px; color: #666; font-weight: 500; }
-  .fg input, .fg select { border: 1px solid #ddd; border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: inherit; }
-  .fg input:focus, .fg select:focus { outline: none; border-color: #378ADD; }
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row.three{grid-template-columns:1fr 1fr}
+@media(min-width:500px){.form-row.three{grid-template-columns:2fr 1fr 1fr}}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:12px;color:#666;font-weight:600}
+.fg input,.fg select{border:1px solid #ddd;border-radius:10px;padding:11px 13px;font-size:16px;font-family:inherit;background:#fff;-webkit-appearance:none;appearance:none;min-height:46px}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.fg input:focus,.fg select:focus{outline:none;border-color:#378ADD}
 
-  .type-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
-  .type-btn { flex: 1; padding: 9px; border: 1px solid #ddd; border-radius: 8px; background: none; cursor: pointer; font-size: 13px; font-weight: 500; color: #666; transition: all .15s; }
-  .type-btn.active.expense { background: #fff0ee; color: #c0392b; border-color: #f0b4ae; }
-  .type-btn.active.income { background: #eaf3de; color: #3B6D11; border-color: #97C459; }
+.type-toggle{display:flex;gap:8px;margin-bottom:14px}
+.type-btn{flex:1;padding:11px;border:1px solid #ddd;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:#888;min-height:46px}
+.type-btn:active{opacity:.8}
+.type-btn.active.expense{background:#fff0ee;color:#c0392b;border-color:#f0b4ae}
+.type-btn.active.income{background:#eaf3de;color:#3B6D11;border-color:#97C459}
 
-  .review-card { background: #f0f7ff; border: 1px solid #b5d4f4; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
-  .review-title { font-size: 14px; font-weight: 600; color: #0C447C; margin-bottom: 14px; }
-  .review-actions { display: flex; gap: 8px; margin-top: 14px; }
+.review-card{background:#f0f7ff;border:1px solid #b5d4f4;border-radius:12px;padding:16px;margin-bottom:14px}
+.review-title{font-size:14px;font-weight:700;color:#0C447C;margin-bottom:14px}
+.review-actions{display:flex;gap:8px;margin-top:14px}
 
-  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; margin-top: 8px; }
-  .section-title { font-size: 11px; font-weight: 600; color: #999; letter-spacing: .08em; text-transform: uppercase; }
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:4px}
+.section-title{font-size:11px;font-weight:700;color:#999;letter-spacing:.08em;text-transform:uppercase}
 
-  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-  .filter-btn { font-size: 12px; padding: 5px 13px; border: 1px solid #e0e0e0; border-radius: 99px; background: none; cursor: pointer; color: #666; transition: all .15s; }
-  .filter-btn.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; font-weight: 500; }
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-btn{font-size:13px;padding:7px 14px;border:1px solid #e0e0e0;border-radius:99px;background:#fff;cursor:pointer;color:#666;white-space:nowrap;flex-shrink:0;min-height:36px}
+.filter-btn:active{background:#f0f0f0}
+.filter-btn.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a;font-weight:600}
 
-  .tx-list { background: #fff; border: 1px solid #ebebeb; border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
-  .tx-item { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #f0f0f0; }
-  .tx-item:last-child { border-bottom: none; }
-  .tx-item:hover { background: #fafafa; }
-  .tx-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-  .tx-icon.expense { background: #fff0ee; }
-  .tx-icon.income { background: #eaf3de; }
-  .tx-icon.slip { background: #e6f1fb; }
-  .tx-meta { flex: 1; min-width: 0; }
-  .tx-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tx-sub { font-size: 12px; color: #888; margin-top: 2px; }
-  .tx-right { text-align: right; flex-shrink: 0; }
-  .tx-amount { font-size: 15px; font-weight: 600; }
-  .tx-amount.expense { color: #c0392b; }
-  .tx-amount.income { color: #3B6D11; }
-  .tx-date { font-size: 11px; color: #aaa; margin-top: 2px; }
-  .tx-del { background: none; border: none; cursor: pointer; color: #ccc; padding: 5px; border-radius: 6px; opacity: 0; transition: opacity .15s; font-size: 16px; }
-  .tx-item:hover .tx-del { opacity: 1; }
-  .tx-del:hover { color: #c0392b; background: #fff0ee; }
-  .badge-slip { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: #e6f1fb; color: #0C447C; margin-left: 6px; vertical-align: middle; font-weight: 500; }
-  .empty-state { text-align: center; padding: 32px; color: #aaa; font-size: 14px; }
+.tx-list{background:#fff;border:1px solid #ebebeb;border-radius:12px;overflow:hidden;margin-bottom:20px}
+.tx-item{display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid #f0f0f0;cursor:default}
+@media(min-width:400px){.tx-item{gap:12px;padding:13px 16px}}
+.tx-item:last-child{border-bottom:none}
+.tx-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.tx-icon.expense{background:#fff0ee}
+.tx-icon.income{background:#eaf3de}
+.tx-icon.slip{background:#e6f1fb}
+.tx-meta{flex:1;min-width:0}
+.tx-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-sub{font-size:12px;color:#888;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-right{text-align:right;flex-shrink:0}
+.tx-amount{font-size:14px;font-weight:700}
+@media(min-width:400px){.tx-amount{font-size:15px}}
+.tx-amount.expense{color:#c0392b}
+.tx-amount.income{color:#3B6D11}
+.tx-date{font-size:11px;color:#aaa;margin-top:2px}
+.tx-del{background:none;border:none;cursor:pointer;color:#ddd;padding:6px;border-radius:8px;font-size:16px;flex-shrink:0;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center}
+.tx-del:active{color:#c0392b;background:#fff0ee}
+.badge-slip{font-size:10px;padding:2px 7px;border-radius:99px;background:#e6f1fb;color:#0C447C;margin-left:5px;vertical-align:middle;font-weight:600}
+.empty-state{text-align:center;padding:32px 16px;color:#bbb;font-size:14px;line-height:1.8}
 
-  .cat-breakdown { background: #fff; border: 1px solid #ebebeb; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
-  .cat-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
-  .cat-row:last-child { border-bottom: none; }
-  .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .cat-name { font-size: 13px; flex: 1; }
-  .cat-bar-wrap { width: 100px; height: 5px; background: #f0f0f0; border-radius: 99px; overflow: hidden; }
-  .cat-bar-fill { height: 100%; border-radius: 99px; transition: width .4s; }
-  .cat-amount { font-size: 13px; font-weight: 600; min-width: 75px; text-align: right; }
-  .cat-pct { font-size: 11px; color: #aaa; min-width: 36px; text-align: right; }
+.cat-breakdown{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:14px 16px;margin-bottom:20px}
+.cat-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f5f5f5}
+.cat-row:last-child{border-bottom:none}
+.cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cat-name{font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-bar-wrap{width:60px;height:4px;background:#f0f0f0;border-radius:99px;overflow:hidden;flex-shrink:0}
+@media(min-width:400px){.cat-bar-wrap{width:80px}}
+@media(min-width:500px){.cat-bar-wrap{width:100px}}
+.cat-bar-fill{height:100%;border-radius:99px;transition:width .4s}
+.cat-amount{font-size:13px;font-weight:700;min-width:65px;text-align:right}
+.cat-pct{font-size:11px;color:#aaa;min-width:32px;text-align:right}
 
-  .export-btn { font-size: 13px; padding: 7px 14px; border: 1px solid #ddd; border-radius: 8px; background: none; cursor: pointer; color: #666; }
-  .export-btn:hover { background: #f5f5f3; }
-
-  .toast { position: fixed; bottom: 24px; right: 24px; background: #1a1a1a; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; z-index: 999; }
-  .toast.show { opacity: 1; transform: translateY(0); }
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:#1a1a1a;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;opacity:0;transition:all .2s;pointer-events:none;z-index:999;white-space:nowrap;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -139,19 +163,30 @@
       <h1>บันทึกรายจ่าย</h1>
       <div class="subtitle">อ่าน slip ธนาคารอัตโนมัติด้วย AI</div>
     </div>
-    <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="export-btn" onclick="exportCSV()">⬇ Export</button>
   </div>
 
-  <div class="api-bar">
-    <label>Anthropic API Key</label>
-    <input type="password" id="api-key" placeholder="sk-ant-..." oninput="updateApiStatus()">
-    <span class="api-status unset" id="api-status">ยังไม่ได้ใส่</span>
+  <div class="api-section">
+    <div class="api-section-header" onclick="toggleApiPanel()">
+      <span>🔑 Anthropic API Key</span>
+      <span class="api-status unset" id="api-status">ยังไม่ได้ใส่</span>
+    </div>
+    <div class="api-body" id="api-body">
+      <div class="api-input-row" style="margin-top:12px">
+        <input type="password" id="api-key" placeholder="sk-ant-api03-..." autocomplete="off" oninput="updateApiStatus()">
+        <button class="api-save-btn" onclick="saveApiKey()">บันทึก</button>
+      </div>
+      <div class="api-hint">
+        ขอ key ฟรีที่ <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys<br>
+        Key จะถูกเก็บในบราวเซอร์ของคุณ ไม่มีใครเห็น
+      </div>
+    </div>
   </div>
 
   <div class="month-nav">
-    <button onclick="changeMonth(-1)">‹</button>
+    <button onclick="changeMonth(-1)" aria-label="เดือนก่อน">‹</button>
     <span id="month-label">-</span>
-    <button onclick="changeMonth(1)">›</button>
+    <button onclick="changeMonth(1)" aria-label="เดือนถัดไป">›</button>
   </div>
 
   <div class="summary-grid">
@@ -160,16 +195,15 @@
     <div class="sum-card"><div class="lbl">คงเหลือ</div><div class="val" id="sum-net">฿0</div></div>
   </div>
 
-  <!-- อัปโหลด slip -->
   <div class="card">
-    <div class="card-title">📎 อัปโหลด Slip อัตโนมัติ</div>
+    <div class="card-title">📎 อัปโหลด Slip</div>
     <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
       ondragover="event.preventDefault();this.classList.add('drag')"
       ondragleave="this.classList.remove('drag')"
       ondrop="handleDrop(event)">
       <div class="icon">🧾</div>
-      <p>คลิกหรือลาก slip มาวางที่นี่</p>
-      <div class="hint">รองรับ JPG, PNG หลายไฟล์พร้อมกัน · ต้องใส่ API Key ก่อน</div>
+      <p>แตะหรือลาก slip มาวางที่นี่</p>
+      <div class="hint">รองรับ JPG, PNG · หลายไฟล์พร้อมกันได้</div>
     </div>
     <input type="file" id="file-input" multiple accept="image/*" onchange="handleFiles(this.files)">
     <div id="slip-queue" class="slip-queue"></div>
@@ -178,7 +212,6 @@
 
   <div id="review-area"></div>
 
-  <!-- เพิ่มรายการเอง -->
   <div class="card">
     <div class="card-title">✏️ เพิ่มรายการเอง</div>
     <div class="type-toggle">
@@ -186,13 +219,13 @@
       <button class="type-btn income" id="btn-income" onclick="setType('income')">▼ รายได้</button>
     </div>
     <div class="form-row three">
-      <div class="fg"><label>รายการ</label><input type="text" id="inp-name" placeholder="เช่น ข้าวกลางวัน"></div>
-      <div class="fg"><label>จำนวนเงิน (฿)</label><input type="number" id="inp-amount" placeholder="0" min="0"></div>
+      <div class="fg full" id="fg-name-wrap"><label>รายการ</label><input type="text" id="inp-name" placeholder="เช่น ข้าวกลางวัน" autocomplete="off"></div>
+      <div class="fg"><label>จำนวนเงิน (฿)</label><input type="number" id="inp-amount" placeholder="0" min="0" inputmode="decimal"></div>
       <div class="fg"><label>วันที่</label><input type="date" id="inp-date"></div>
     </div>
     <div class="form-row">
       <div class="fg"><label>หมวดหมู่</label><select id="inp-cat"></select></div>
-      <div class="fg"><label>หมายเหตุ</label><input type="text" id="inp-note" placeholder="รายละเอียดเพิ่มเติม"></div>
+      <div class="fg"><label>หมายเหตุ</label><input type="text" id="inp-note" placeholder="รายละเอียด" autocomplete="off"></div>
     </div>
     <button class="btn btn-primary" onclick="addTx()">+ บันทึกรายการ</button>
   </div>
@@ -202,21 +235,20 @@
     <span id="tx-count" style="font-size:12px;color:#aaa"></span>
   </div>
   <div class="filter-row" id="filter-row"></div>
-  <div class="tx-list" id="tx-list"><div class="empty-state">ยังไม่มีรายการเดือนนี้</div></div>
+  <div class="tx-list" id="tx-list"><div class="empty-state">ยังไม่มีรายการเดือนนี้<br>เพิ่มรายการหรืออัปโหลด slip ด้านบน</div></div>
 
   <div class="section-title" style="margin-bottom:10px">สรุปรายจ่ายตามหมวด</div>
   <div class="cat-breakdown" id="cat-breakdown"><div class="empty-state" style="padding:12px">ยังไม่มีข้อมูล</div></div>
 
 </div>
-
 <div class="toast" id="toast"></div>
 
 <script>
-const CATS_EXPENSE = [
+const CATS_EXPENSE=[
   {id:'food',name:'อาหาร',icon:'🍜',color:'#D85A30'},
   {id:'travel',name:'เดินทาง',icon:'🚗',color:'#378ADD'},
   {id:'utility',name:'สาธารณูปโภค',icon:'⚡',color:'#BA7517'},
-  {id:'insurance',name:'ประกัน',icon:'🛡',color:'#534AB7'},
+  {id:'insurance',name:'ประกัน',icon:'🛡️',color:'#534AB7'},
   {id:'software',name:'Software',icon:'💻',color:'#1D9E75'},
   {id:'partner',name:'ชีวิตคู่',icon:'💑',color:'#D4537E'},
   {id:'home',name:'บ้าน',icon:'🏠',color:'#5F5E5A'},
@@ -226,7 +258,7 @@ const CATS_EXPENSE = [
   {id:'entertain',name:'บันเทิง',icon:'🎬',color:'#993556'},
   {id:'other',name:'อื่นๆ',icon:'📦',color:'#888780'},
 ];
-const CATS_INCOME = [
+const CATS_INCOME=[
   {id:'salary',name:'เงินเดือน',icon:'💼',color:'#3B6D11'},
   {id:'photo',name:'ถ่ายภาพ',icon:'📷',color:'#639922'},
   {id:'freelance',name:'ฟรีแลนซ์',icon:'🧑‍💻',color:'#1D9E75'},
@@ -234,311 +266,262 @@ const CATS_INCOME = [
   {id:'invest',name:'การลงทุน',icon:'📈',color:'#534AB7'},
   {id:'other-in',name:'อื่นๆ',icon:'📦',color:'#888780'},
 ];
-const MONTHS_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-const STORAGE_KEY = 'krid_expenses_v3';
+const MONTHS_TH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const STORAGE_KEY='krid_expenses_v3';
+const API_KEY_STORAGE='krid_api_key';
 
-let currentMonth = new Date(); currentMonth.setDate(1);
-let filterCat = 'all';
-let currentType = 'expense';
-let slipQueue = [];
-let pendingReviews = [];
+let currentMonth=new Date();currentMonth.setDate(1);
+let filterCat='all';
+let currentType='expense';
+let slipQueue=[];
+let pendingReviews=[];
+let apiPanelOpen=false;
 
-function toast(msg, dur=2500) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), dur);
+function toast(msg,dur=2500){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),dur)}
+function loadData(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch(e){return[]}}
+function saveData(d){localStorage.setItem(STORAGE_KEY,JSON.stringify(d))}
+function getMonthKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function fmt(n){return '฿'+Math.abs(Math.round(n)).toLocaleString('th-TH')}
+function getCat(id,type){const l=type==='income'?CATS_INCOME:CATS_EXPENSE;return l.find(c=>c.id===id)||{name:id,icon:'📦',color:'#888780'}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+function getApiKey(){return localStorage.getItem(API_KEY_STORAGE)||''}
+function saveApiKey(){
+  const k=document.getElementById('api-key').value.trim();
+  if(!k){toast('กรุณาใส่ API Key');return}
+  localStorage.setItem(API_KEY_STORAGE,k);
+  updateApiStatus();
+  toggleApiPanel(false);
+  toast('✓ บันทึก API Key แล้ว');
 }
-function loadData() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); } catch(e) { return []; } }
-function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
-function getMonthKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
-function fmt(n) { return '฿'+Math.abs(Math.round(n)).toLocaleString('th-TH'); }
-function getCat(id, type) { const l = type==='income'?CATS_INCOME:CATS_EXPENSE; return l.find(c=>c.id===id)||{name:id,icon:'📦',color:'#888780'}; }
-function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
-function getApiKey() { return document.getElementById('api-key').value.trim(); }
-
-function updateApiStatus() {
-  const k = getApiKey();
-  const el = document.getElementById('api-status');
-  if (k.startsWith('sk-ant-') && k.length > 20) {
-    el.textContent = '✓ พร้อมใช้งาน'; el.className = 'api-status set';
-  } else {
-    el.textContent = 'ยังไม่ได้ใส่'; el.className = 'api-status unset';
-  }
+function loadApiKey(){
+  const k=getApiKey();
+  if(k){document.getElementById('api-key').value=k;updateApiStatus()}
+}
+function updateApiStatus(){
+  const k=document.getElementById('api-key').value.trim()||getApiKey();
+  const el=document.getElementById('api-status');
+  if(k.length>20){el.textContent='✓ พร้อมใช้งาน';el.className='api-status set'}
+  else{el.textContent='ยังไม่ได้ใส่';el.className='api-status unset'}
   updateProcessBtn();
 }
-
-function updateProcessBtn() {
-  const hasPending = slipQueue.filter(s=>s.status==='pending').length > 0;
-  const hasKey = getApiKey().length > 10;
-  document.getElementById('process-btn').disabled = !(hasPending && hasKey);
+function toggleApiPanel(forceState){
+  apiPanelOpen = forceState!==undefined ? forceState : !apiPanelOpen;
+  document.getElementById('api-body').className='api-body'+(apiPanelOpen?' open':'');
 }
 
-function changeMonth(dir) { currentMonth.setMonth(currentMonth.getMonth()+dir); filterCat='all'; render(); }
-function setFilter(cat) { filterCat=cat; render(); }
-function setType(t) {
-  currentType = t;
-  document.getElementById('btn-expense').className = 'type-btn'+(t==='expense'?' active expense':'');
-  document.getElementById('btn-income').className = 'type-btn'+(t==='income'?' active income':'');
+function updateProcessBtn(){
+  const hasPending=slipQueue.filter(s=>s.status==='pending').length>0;
+  const hasKey=getApiKey().length>10;
+  document.getElementById('process-btn').disabled=!(hasPending&&hasKey);
+}
+function changeMonth(dir){currentMonth.setMonth(currentMonth.getMonth()+dir);filterCat='all';render()}
+function setFilter(cat){filterCat=cat;render()}
+function setType(t){
+  currentType=t;
+  document.getElementById('btn-expense').className='type-btn'+(t==='expense'?' active expense':'');
+  document.getElementById('btn-income').className='type-btn'+(t==='income'?' active income':'');
   populateCats();
 }
-function populateCats() {
-  const cats = currentType==='income'?CATS_INCOME:CATS_EXPENSE;
-  document.getElementById('inp-cat').innerHTML = cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+function populateCats(){
+  const cats=currentType==='income'?CATS_INCOME:CATS_EXPENSE;
+  document.getElementById('inp-cat').innerHTML=cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
 }
 
-function handleDrop(e) {
-  e.preventDefault();
-  document.getElementById('upload-zone').classList.remove('drag');
-  handleFiles(e.dataTransfer.files);
+function handleDrop(e){e.preventDefault();document.getElementById('upload-zone').classList.remove('drag');handleFiles(e.dataTransfer.files)}
+function handleFiles(files){
+  Array.from(files).forEach(f=>{slipQueue.push({id:uid(),file:f,status:'pending',name:f.name,result:null,objectUrl:null})});
+  renderQueue();updateProcessBtn();
 }
-function handleFiles(files) {
-  Array.from(files).forEach(f => {
-    slipQueue.push({id:uid(), file:f, status:'pending', name:f.name, result:null, objectUrl:null});
-  });
-  renderQueue();
-  updateProcessBtn();
-}
-function removeSlip(id) {
-  slipQueue = slipQueue.filter(s=>s.id!==id);
-  renderQueue(); updateProcessBtn();
-}
-function renderQueue() {
-  const el = document.getElementById('slip-queue');
-  if (!slipQueue.length) { el.innerHTML=''; return; }
-  el.innerHTML = slipQueue.map(s => {
-    if (!s.objectUrl) s.objectUrl = URL.createObjectURL(s.file);
-    let statusHtml = '';
-    if (s.status==='pending') statusHtml = `<span class="slip-status pending">รอประมวลผล</span>`;
-    else if (s.status==='reading') statusHtml = `<span class="slip-status reading"><span class="spin">⟳</span> กำลังอ่าน...</span>`;
-    else if (s.status==='done') statusHtml = `<span class="slip-status done">✓ อ่านสำเร็จ</span>`;
-    else statusHtml = `<span class="slip-status error">✗ ${s.error||'อ่านไม่ได้'}</span>`;
-    const res = s.result ? `<div class="slip-result">${s.result.name} · ${fmt(s.result.amount)} · ${s.result.date}</div>` : '';
-    return `<div class="slip-item">
-      <img src="${s.objectUrl}" class="slip-thumb" alt="slip">
-      <div class="slip-info"><div class="slip-name">${s.name}</div>${statusHtml}${res}</div>
-      <button class="slip-del" onclick="removeSlip('${s.id}')">✕</button>
-    </div>`;
+function removeSlip(id){slipQueue=slipQueue.filter(s=>s.id!==id);renderQueue();updateProcessBtn()}
+function renderQueue(){
+  const el=document.getElementById('slip-queue');
+  if(!slipQueue.length){el.innerHTML='';return}
+  el.innerHTML=slipQueue.map(s=>{
+    if(!s.objectUrl)s.objectUrl=URL.createObjectURL(s.file);
+    let st='';
+    if(s.status==='pending')st=`<span class="slip-status pending">รอประมวลผล</span>`;
+    else if(s.status==='reading')st=`<span class="slip-status reading"><span class="spin">⟳</span> กำลังอ่าน...</span>`;
+    else if(s.status==='done')st=`<span class="slip-status done">✓ อ่านสำเร็จ</span>`;
+    else st=`<span class="slip-status error">✗ ${s.error||'อ่านไม่ได้'}</span>`;
+    const res=s.result?`<div class="slip-result">${s.result.name} · ${fmt(s.result.amount)}</div>`:'';
+    return`<div class="slip-item"><img src="${s.objectUrl}" class="slip-thumb" alt="slip"><div class="slip-info"><div class="slip-name">${s.name}</div>${st}${res}</div><button class="slip-del" onclick="removeSlip('${s.id}')">✕</button></div>`;
   }).join('');
 }
 
-async function fileToBase64(file) {
-  return new Promise((res,rej) => {
-    const r = new FileReader();
-    r.onload = () => res(r.result.split(',')[1]);
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
-}
+async function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)})}
 
-async function readSlipWithClaude(slip) {
-  slip.status = 'reading'; renderQueue();
-  try {
-    const b64 = await fileToBase64(slip.file);
-    const mediaType = slip.file.type || 'image/jpeg';
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': getApiKey(),
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 500,
-        system: `คุณคืออ่าน slip ธนาคารและ QR payment ไทย แล้วดึงข้อมูลออกมาใน JSON เท่านั้น ห้ามตอบอย่างอื่น
+async function readSlipWithClaude(slip){
+  slip.status='reading';renderQueue();
+  try{
+    const b64=await fileToBase64(slip.file);
+    const mediaType=slip.file.type||'image/jpeg';
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':getApiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:400,
+        system:`อ่าน slip ธนาคาร/QR payment ไทย แล้ว return JSON เท่านั้น ห้ามตอบอย่างอื่น
 
-ให้ return JSON รูปแบบนี้เท่านั้น:
-{"type":"expense","name":"ชื่อร้าน/ผู้รับเงิน","amount":จำนวนเงินตัวเลข,"date":"YYYY-MM-DD","note":"ref หรือ ''","cat_suggestion":"food|travel|utility|insurance|software|partner|home|debt|biz|health|entertain|other|salary|photo|freelance|biz-income|invest|other-in"}
+{"type":"expense","name":"ชื่อร้าน/ผู้รับเงิน","amount":ตัวเลข,"date":"YYYY-MM-DD","note":"ref หรือ ''","cat_suggestion":"food|travel|utility|insurance|software|partner|home|debt|biz|health|entertain|other|salary|photo|freelance|biz-income|invest|other-in"}
 
-โอนเงิน=expense, รับเงิน=income ถ้าอ่านไม่ได้: {"error":"อ่านไม่ได้"}`,
-        messages: [{role:'user',content:[
-          {type:'image',source:{type:'base64',media_type:mediaType,data:b64}},
-          {type:'text',text:'อ่านข้อมูลจาก slip นี้'}
-        ]}]
+โอนเงิน=expense รับเงิน=income อ่านไม่ได้={"error":"อ่านไม่ได้"}`,
+        messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mediaType,data:b64}},{type:'text',text:'อ่านข้อมูลจาก slip นี้'}]}]
       })
     });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.error?.message || 'API error');
-    const text = data.content?.find(c=>c.type==='text')?.text || '{}';
-    const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
-    if (parsed.error) { slip.status='error'; slip.error=parsed.error; }
-    else { slip.status='done'; slip.result=parsed; }
-  } catch(e) {
+    const data=await resp.json();
+    if(!resp.ok)throw new Error(data.error?.message||'API error '+resp.status);
+    const text=data.content?.find(c=>c.type==='text')?.text||'{}';
+    const parsed=JSON.parse(text.replace(/```json|```/g,'').trim());
+    if(parsed.error){slip.status='error';slip.error=parsed.error}
+    else{slip.status='done';slip.result=parsed}
+  }catch(e){
     slip.status='error';
-    slip.error = e.message?.includes('401') ? 'API Key ไม่ถูกต้อง' : e.message?.slice(0,40)||'เกิดข้อผิดพลาด';
+    slip.error=e.message?.includes('401')?'API Key ไม่ถูกต้อง':e.message?.slice(0,50)||'เกิดข้อผิดพลาด';
   }
   renderQueue();
 }
 
-async function processAll() {
-  const btn = document.getElementById('process-btn');
-  btn.disabled = true; btn.textContent = '⟳ กำลังอ่าน...';
-  const pending = slipQueue.filter(s=>s.status==='pending');
-  for (const s of pending) await readSlipWithClaude(s);
-  btn.textContent = '✨ อ่าน Slip อัตโนมัติ';
+async function processAll(){
+  const btn=document.getElementById('process-btn');
+  btn.disabled=true;btn.textContent='⟳ กำลังอ่าน...';
+  for(const s of slipQueue.filter(s=>s.status==='pending'))await readSlipWithClaude(s);
+  btn.textContent='✨ อ่าน Slip อัตโนมัติ';
   updateProcessBtn();
   showReviews();
 }
 
-function showReviews() {
-  pendingReviews = slipQueue.filter(s=>s.status==='done'&&s.result&&!s.confirmed);
-  renderReviews();
-}
-function renderReviews() {
-  const area = document.getElementById('review-area');
-  if (!pendingReviews.length) { area.innerHTML=''; return; }
-  const s = pendingReviews[0];
-  const r = s.result;
-  const isExp = r.type==='expense';
-  const cats = isExp ? CATS_EXPENSE : CATS_INCOME;
-  const today = new Date().toISOString().split('T')[0];
-  area.innerHTML = `<div class="review-card">
-    <div class="review-title">🔍 ตรวจสอบก่อนบันทึก — เหลือ ${pendingReviews.length} รายการ</div>
+function showReviews(){pendingReviews=slipQueue.filter(s=>s.status==='done'&&s.result&&!s.confirmed);renderReviews()}
+function renderReviews(){
+  const area=document.getElementById('review-area');
+  if(!pendingReviews.length){area.innerHTML='';return}
+  const s=pendingReviews[0];const r=s.result;
+  const isExp=r.type==='expense';
+  const cats=isExp?CATS_EXPENSE:CATS_INCOME;
+  const today=new Date().toISOString().split('T')[0];
+  area.innerHTML=`<div class="review-card">
+    <div class="review-title">🔍 ตรวจสอบก่อนบันทึก ${pendingReviews.length>1?'(เหลือ '+pendingReviews.length+' รายการ)':''}</div>
     <div class="form-row three">
-      <div class="fg"><label>รายการ</label><input type="text" id="rv-name" value="${r.name||''}"></div>
-      <div class="fg"><label>จำนวนเงิน (฿)</label><input type="number" id="rv-amount" value="${r.amount||''}"></div>
+      <div class="fg full"><label>รายการ</label><input type="text" id="rv-name" value="${(r.name||'').replace(/"/g,'&quot;')}"></div>
+      <div class="fg"><label>จำนวนเงิน (฿)</label><input type="number" id="rv-amount" value="${r.amount||''}" inputmode="decimal"></div>
       <div class="fg"><label>วันที่</label><input type="date" id="rv-date" value="${r.date||today}"></div>
     </div>
     <div class="form-row">
-      <div class="fg"><label>ประเภท</label>
-        <select id="rv-type" onchange="refreshReviewCats()">
-          <option value="expense" ${isExp?'selected':''}>รายจ่าย</option>
-          <option value="income" ${!isExp?'selected':''}>รายได้</option>
-        </select>
-      </div>
-      <div class="fg"><label>หมวดหมู่</label>
-        <select id="rv-cat">${cats.map(c=>`<option value="${c.id}" ${c.id===r.cat_suggestion?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select>
-      </div>
+      <div class="fg"><label>ประเภท</label><select id="rv-type" onchange="refreshReviewCats()"><option value="expense" ${isExp?'selected':''}>รายจ่าย</option><option value="income" ${!isExp?'selected':''}>รายได้</option></select></div>
+      <div class="fg"><label>หมวดหมู่</label><select id="rv-cat">${cats.map(c=>`<option value="${c.id}" ${c.id===r.cat_suggestion?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select></div>
     </div>
-    <div class="fg" style="margin-bottom:0"><label>หมายเหตุ</label><input type="text" id="rv-note" value="${r.note||''}"></div>
-    <div class="review-actions">
-      <button class="btn-confirm" onclick="confirmReview('${s.id}')">✓ บันทึก</button>
-      <button class="btn-skip" onclick="skipReview('${s.id}')">ข้าม</button>
-    </div>
+    <div class="fg"><label>หมายเหตุ</label><input type="text" id="rv-note" value="${(r.note||'').replace(/"/g,'&quot;')}"></div>
+    <div class="review-actions"><button class="btn-confirm" onclick="confirmReview('${s.id}')">✓ บันทึก</button><button class="btn-skip" onclick="skipReview('${s.id}')">ข้าม</button></div>
   </div>`;
 }
-function refreshReviewCats() {
-  const t = document.getElementById('rv-type').value;
-  const cats = t==='income'?CATS_INCOME:CATS_EXPENSE;
-  document.getElementById('rv-cat').innerHTML = cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+function refreshReviewCats(){
+  const t=document.getElementById('rv-type').value;
+  const cats=t==='income'?CATS_INCOME:CATS_EXPENSE;
+  document.getElementById('rv-cat').innerHTML=cats.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
 }
-function confirmReview(sid) {
-  const name = document.getElementById('rv-name').value.trim();
-  const amount = parseFloat(document.getElementById('rv-amount').value);
-  const date = document.getElementById('rv-date').value;
-  const type = document.getElementById('rv-type').value;
-  const cat = document.getElementById('rv-cat').value;
-  const note = document.getElementById('rv-note').value.trim();
-  if (!name||!amount||!date) { alert('กรุณากรอกข้อมูลให้ครบ'); return; }
-  const data = loadData();
+function confirmReview(sid){
+  const name=document.getElementById('rv-name').value.trim();
+  const amount=parseFloat(document.getElementById('rv-amount').value);
+  const date=document.getElementById('rv-date').value;
+  const type=document.getElementById('rv-type').value;
+  const cat=document.getElementById('rv-cat').value;
+  const note=document.getElementById('rv-note').value.trim();
+  if(!name||!amount||!date){toast('กรุณากรอกข้อมูลให้ครบ');return}
+  const data=loadData();
   data.push({id:uid(),type,name,amount,date,cat:cat||(type==='income'?'other-in':'other'),note,fromSlip:true,createdAt:new Date().toISOString()});
-  saveData(data);
-  toast('✓ บันทึกแล้ว: '+name);
-  const s = slipQueue.find(x=>x.id===sid);
-  if (s) s.confirmed = true;
-  pendingReviews = pendingReviews.filter(x=>x.id!==sid);
-  renderReviews(); render();
-  if (!pendingReviews.length) { slipQueue=slipQueue.filter(x=>!x.confirmed); renderQueue(); updateProcessBtn(); }
+  saveData(data);toast('✓ บันทึกแล้ว: '+name);
+  const s=slipQueue.find(x=>x.id===sid);if(s)s.confirmed=true;
+  pendingReviews=pendingReviews.filter(x=>x.id!==sid);
+  renderReviews();render();
+  if(!pendingReviews.length){slipQueue=slipQueue.filter(x=>!x.confirmed);renderQueue();updateProcessBtn()}
 }
-function skipReview(sid) {
-  const s = slipQueue.find(x=>x.id===sid);
-  if (s) s.confirmed = true;
-  pendingReviews = pendingReviews.filter(x=>x.id!==sid);
-  renderReviews();
-  if (!pendingReviews.length) { slipQueue=slipQueue.filter(x=>!x.confirmed); renderQueue(); }
+function skipReview(sid){
+  const s=slipQueue.find(x=>x.id===sid);if(s)s.confirmed=true;
+  pendingReviews=pendingReviews.filter(x=>x.id!==sid);renderReviews();
+  if(!pendingReviews.length){slipQueue=slipQueue.filter(x=>!x.confirmed);renderQueue()}
 }
 
-function addTx() {
-  const name = document.getElementById('inp-name').value.trim();
-  const amount = parseFloat(document.getElementById('inp-amount').value);
-  const date = document.getElementById('inp-date').value;
-  const cat = document.getElementById('inp-cat').value;
-  const note = document.getElementById('inp-note').value.trim();
-  if (!name||!amount||amount<=0||!date) { alert('กรุณากรอก ชื่อรายการ จำนวนเงิน และวันที่'); return; }
-  const data = loadData();
+function addTx(){
+  const name=document.getElementById('inp-name').value.trim();
+  const amount=parseFloat(document.getElementById('inp-amount').value);
+  const date=document.getElementById('inp-date').value;
+  const cat=document.getElementById('inp-cat').value;
+  const note=document.getElementById('inp-note').value.trim();
+  if(!name||!amount||amount<=0||!date){toast('กรุณากรอกชื่อ จำนวนเงิน และวันที่');return}
+  const data=loadData();
   data.push({id:uid(),type:currentType,name,amount,date,cat:cat||(currentType==='income'?'other-in':'other'),note,createdAt:new Date().toISOString()});
   saveData(data);
   document.getElementById('inp-name').value='';
   document.getElementById('inp-amount').value='';
   document.getElementById('inp-note').value='';
-  toast('✓ บันทึกแล้ว: '+name);
-  render();
+  toast('✓ บันทึกแล้ว: '+name);render();
 }
-function deleteTx(id) {
-  if (!confirm('ลบรายการนี้?')) return;
-  saveData(loadData().filter(t=>t.id!==id));
-  render();
-}
+function deleteTx(id){if(!confirm('ลบรายการนี้?'))return;saveData(loadData().filter(t=>t.id!==id));render()}
 
-function render() {
-  const data = loadData();
-  const mk = getMonthKey(currentMonth);
-  document.getElementById('month-label').textContent = MONTHS_TH[currentMonth.getMonth()]+' '+(currentMonth.getFullYear()+543);
-  const monthData = data.filter(t=>t.date&&t.date.startsWith(mk));
-  const filtered = filterCat==='all'?monthData:monthData.filter(t=>t.cat===filterCat);
-  const income = monthData.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
-  const expense = monthData.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
-  const net = income-expense;
-  document.getElementById('sum-income').textContent = fmt(income);
-  document.getElementById('sum-expense').textContent = fmt(expense);
-  const netEl = document.getElementById('sum-net');
-  netEl.textContent = (net<0?'-':'')+fmt(net);
-  netEl.style.color = net<0?'#c0392b':net>0?'#3B6D11':'#1a1a1a';
-  document.getElementById('tx-count').textContent = filtered.length+' รายการ';
-  const allCats = [...new Set(monthData.map(t=>t.cat).filter(Boolean))];
-  document.getElementById('filter-row').innerHTML =
+function render(){
+  const data=loadData();
+  const mk=getMonthKey(currentMonth);
+  document.getElementById('month-label').textContent=MONTHS_TH[currentMonth.getMonth()]+' '+(currentMonth.getFullYear()+543);
+  const monthData=data.filter(t=>t.date&&t.date.startsWith(mk));
+  const filtered=filterCat==='all'?monthData:monthData.filter(t=>t.cat===filterCat);
+  const income=monthData.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const expense=monthData.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const net=income-expense;
+  document.getElementById('sum-income').textContent=fmt(income);
+  document.getElementById('sum-expense').textContent=fmt(expense);
+  const netEl=document.getElementById('sum-net');
+  netEl.textContent=(net<0?'-':'')+fmt(net);
+  netEl.style.color=net<0?'#c0392b':net>0?'#3B6D11':'#1a1a1a';
+  document.getElementById('tx-count').textContent=filtered.length+' รายการ';
+  const allCats=[...new Set(monthData.map(t=>t.cat).filter(Boolean))];
+  document.getElementById('filter-row').innerHTML=
     `<button class="filter-btn ${filterCat==='all'?'active':''}" onclick="setFilter('all')">ทั้งหมด</button>`+
-    allCats.map(c=>{const tx0=monthData.find(t=>t.cat===c);const cat=getCat(c,tx0?.type||'expense');return`<button class="filter-btn ${filterCat===c?'active':''}" onclick="setFilter('${c}')">${cat.icon} ${cat.name}</button>`;}).join('');
-  const txList = document.getElementById('tx-list');
-  if (!filtered.length) { txList.innerHTML='<div class="empty-state">ยังไม่มีรายการ<br><small>เพิ่มรายการหรืออัปโหลด slip ด้านบน</small></div>'; }
-  else {
-    const sorted = [...filtered].sort((a,b)=>new Date(b.date)-new Date(a.date));
-    txList.innerHTML = sorted.map(tx=>{
-      const cat=getCat(tx.cat,tx.type);
-      const d=new Date(tx.date);
-      const dateStr=d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
-      const badge=tx.fromSlip?'<span class="badge-slip">slip</span>':'';
-      return`<div class="tx-item">
-        <div class="tx-icon ${tx.fromSlip?'slip':tx.type}">${tx.fromSlip?'🧾':cat.icon}</div>
-        <div class="tx-meta"><div class="tx-name">${tx.name}${badge}</div><div class="tx-sub">${cat.name}${tx.note?' · '+tx.note:''}</div></div>
-        <div class="tx-right"><div class="tx-amount ${tx.type}">${tx.type==='expense'?'- ':'+ '}${fmt(tx.amount)}</div><div class="tx-date">${dateStr}</div></div>
-        <button class="tx-del" onclick="deleteTx('${tx.id}')">🗑</button>
-      </div>`;
-    }).join('');
-  }
-  const expItems = monthData.filter(t=>t.type==='expense');
-  const catTotals = {};
-  expItems.forEach(t=>{if(t.cat) catTotals[t.cat]=(catTotals[t.cat]||0)+t.amount;});
-  const sortedCats = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
-  const maxV = sortedCats.length?sortedCats[0][1]:1;
-  const catEl = document.getElementById('cat-breakdown');
-  if (!sortedCats.length) catEl.innerHTML='<div class="empty-state" style="padding:12px">ยังไม่มีข้อมูล</div>';
-  else catEl.innerHTML=sortedCats.map(([id,amt])=>{
+    allCats.map(c=>{const tx0=monthData.find(t=>t.cat===c);const cat=getCat(c,tx0?.type||'expense');return`<button class="filter-btn ${filterCat===c?'active':''}" onclick="setFilter('${c}')">${cat.icon} ${cat.name}</button>`}).join('');
+  const txList=document.getElementById('tx-list');
+  if(!filtered.length){txList.innerHTML='<div class="empty-state">ยังไม่มีรายการ<br>เพิ่มรายการหรืออัปโหลด slip ด้านบน</div>';return}
+  const sorted=[...filtered].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  txList.innerHTML=sorted.map(tx=>{
+    const cat=getCat(tx.cat,tx.type);
+    const d=new Date(tx.date);
+    const dateStr=d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
+    const badge=tx.fromSlip?'<span class="badge-slip">slip</span>':'';
+    return`<div class="tx-item">
+      <div class="tx-icon ${tx.fromSlip?'slip':tx.type}">${tx.fromSlip?'🧾':cat.icon}</div>
+      <div class="tx-meta"><div class="tx-name">${tx.name}${badge}</div><div class="tx-sub">${cat.name}${tx.note?' · '+tx.note:''}</div></div>
+      <div class="tx-right"><div class="tx-amount ${tx.type}">${tx.type==='expense'?'- ':'+ '}${fmt(tx.amount)}</div><div class="tx-date">${dateStr}</div></div>
+      <button class="tx-del" onclick="deleteTx('${tx.id}')" aria-label="ลบ">🗑</button>
+    </div>`;
+  }).join('');
+  const expItems=monthData.filter(t=>t.type==='expense');
+  const catTotals={};expItems.forEach(t=>{if(t.cat)catTotals[t.cat]=(catTotals[t.cat]||0)+t.amount});
+  const sortedCats=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  const maxV=sortedCats.length?sortedCats[0][1]:1;
+  const catEl=document.getElementById('cat-breakdown');
+  if(!sortedCats.length){catEl.innerHTML='<div class="empty-state" style="padding:12px">ยังไม่มีข้อมูล</div>';return}
+  catEl.innerHTML=sortedCats.map(([id,amt])=>{
     const cat=getCat(id,'expense');
     const pct=expense>0?Math.round((amt/expense)*100):0;
-    const bw=Math.round((amt/maxV)*100);
-    return`<div class="cat-row"><div class="cat-dot" style="background:${cat.color}"></div><div class="cat-name">${cat.icon} ${cat.name}</div><div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:${bw}%;background:${cat.color}"></div></div><div class="cat-amount">${fmt(amt)}</div><div class="cat-pct">${pct}%</div></div>`;
+    return`<div class="cat-row"><div class="cat-dot" style="background:${cat.color}"></div><div class="cat-name">${cat.icon} ${cat.name}</div><div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:${Math.round((amt/maxV)*100)}%;background:${cat.color}"></div></div><div class="cat-amount">${fmt(amt)}</div><div class="cat-pct">${pct}%</div></div>`;
   }).join('');
 }
 
-function exportCSV() {
-  const data = loadData();
-  const mk = getMonthKey(currentMonth);
-  const rows = data.filter(t=>t.date&&t.date.startsWith(mk));
-  if (!rows.length) { alert('ไม่มีข้อมูลเดือนนี้'); return; }
-  const header = 'วันที่,ประเภท,รายการ,หมวดหมู่,จำนวนเงิน,หมายเหตุ,จาก slip';
-  const lines = rows.map(t=>{const cat=getCat(t.cat,t.type);return[t.date,t.type==='income'?'รายได้':'รายจ่าย',t.name,cat.name,t.amount,t.note||'',t.fromSlip?'ใช่':'ไม่'].join(',');});
-  const csv = [header,...lines].join('\n');
-  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href=url; a.download='expenses_'+mk+'.csv'; a.click();
+function exportCSV(){
+  const data=loadData();const mk=getMonthKey(currentMonth);
+  const rows=data.filter(t=>t.date&&t.date.startsWith(mk));
+  if(!rows.length){toast('ไม่มีข้อมูลเดือนนี้');return}
+  const header='วันที่,ประเภท,รายการ,หมวดหมู่,จำนวนเงิน,หมายเหตุ,จาก slip';
+  const lines=rows.map(t=>{const cat=getCat(t.cat,t.type);return[t.date,t.type==='income'?'รายได้':'รายจ่าย','"'+t.name+'"',cat.name,t.amount,'"'+(t.note||'')+'"',t.fromSlip?'ใช่':'ไม่'].join(',')});
+  const csv=[header,...lines].join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='expenses_'+mk+'.csv';a.click();
   URL.revokeObjectURL(url);
 }
 
-document.getElementById('inp-date').value = new Date().toISOString().split('T')[0];
+document.getElementById('inp-date').value=new Date().toISOString().split('T')[0];
 populateCats();
+loadApiKey();
 render();
 </script>
 </body>
