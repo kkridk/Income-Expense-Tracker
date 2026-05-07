@@ -256,6 +256,7 @@ const CATS_EXPENSE=[
   {id:'biz',name:'ธุรกิจ',icon:'🏢',color:'#185FA5'},
   {id:'health',name:'สุขภาพ',icon:'❤️',color:'#0F6E56'},
   {id:'entertain',name:'บันเทิง',icon:'🎬',color:'#993556'},
+  {id:'invest-out',name:'ลงทุน',icon:'📊',color:'#534AB7'},
   {id:'other',name:'อื่นๆ',icon:'📦',color:'#888780'},
 ];
 const CATS_INCOME=[
@@ -368,7 +369,7 @@ async function readSlipWithClaude(slip,retryCount=0){
         max_tokens:400,
         system:`อ่าน slip ธนาคาร/QR payment ไทย แล้ว return JSON เท่านั้น ห้ามตอบอย่างอื่น
 
-{"type":"expense","name":"ชื่อร้าน/ผู้รับเงิน","amount":ตัวเลข,"date":"YYYY-MM-DD","note":"ref หรือ ''","cat_suggestion":"food|travel|utility|insurance|software|partner|home|debt|biz|health|entertain|other|salary|photo|freelance|biz-income|invest|other-in"}
+{"type":"expense","name":"ชื่อร้าน/ผู้รับเงิน","amount":ตัวเลข,"date":"YYYY-MM-DD","note":"ref หรือ ''","cat_suggestion":"food|travel|utility|insurance|software|partner|home|debt|biz|health|entertain|invest-out|other|salary|photo|freelance|biz-income|invest|other-in"}
 
 โอนเงิน=expense รับเงิน=income อ่านไม่ได้={"error":"อ่านไม่ได้"}`,
         messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mediaType,data:b64}},{type:'text',text:'อ่านข้อมูลจาก slip นี้'}]}]
