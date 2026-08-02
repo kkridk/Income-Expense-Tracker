@@ -39,6 +39,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .month-nav button:active{background:#f0f0f0}
 .month-nav span{font-size:15px;font-weight:700;flex:1;text-align:center}
 
+.tab-bar{display:flex;gap:6px;background:#ececea;border-radius:12px;padding:4px;margin-bottom:16px}
+.tab-btn{flex:1;border:none;background:none;border-radius:9px;padding:10px;font-size:14px;font-weight:600;color:#888;cursor:pointer;font-family:inherit;min-height:42px}
+.tab-btn.active{background:#fff;color:#1a1a1a;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
 .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .sum-card{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:12px 14px}
 @media(min-width:400px){.sum-card{padding:14px 16px}}
@@ -189,6 +193,10 @@ input[type=file]{display:none}
 .cb-set-row input:focus{outline:none;border-color:#534AB7}
 .cb-set-btn{padding:9px 14px;border:1px solid #534AB7;border-radius:8px;background:#eef0fb;color:#534AB7;font-size:13px;font-weight:600;cursor:pointer;min-height:42px}
 .cb-set-btn:active{background:#e0e3f7}
+.cb-card{border:1px solid #eee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fcfbfe}
+.cb-card:last-child{margin-bottom:0}
+.cb-card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px}
+.cb-card-name{font-size:14px;font-weight:700;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Chart */
 .chart-legend{display:flex;gap:16px;margin-bottom:8px}
@@ -251,16 +259,14 @@ input[type=file]{display:none}
     <div class="sum-card"><div class="lbl">คงเหลือ</div><div class="val" id="sum-net">฿0</div></div>
   </div>
 
-  <div class="cardbill" id="cardbill"></div>
-
-  <div class="card">
-    <div class="card-title">📈 แนวโน้ม 6 เดือน</div>
-    <div class="chart-legend">
-      <div class="lg"><span class="sw" style="background:#3B6D11"></span>รายได้</div>
-      <div class="lg"><span class="sw" style="background:#c0392b"></span>รายจ่าย</div>
-    </div>
-    <div id="chart-area"></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-btn-record" onclick="switchTab('record')">📝 บันทึก</button>
+    <button class="tab-btn" id="tab-btn-report" onclick="switchTab('report')">📊 สรุป</button>
   </div>
+
+  <div id="tab-record">
+
+  <div class="cardbill" id="cardbill"></div>
 
   <div class="card">
     <div class="card-title">📎 อัปโหลด Slip</div>
@@ -297,7 +303,7 @@ input[type=file]{display:none}
           <button class="cat-add-btn" type="button" onclick="openCatModal('add')" aria-label="เพิ่มหมวดหมู่">＋</button>
         </div>
       </div>
-      <div class="fg"><label>ช่องทางจ่าย</label><select id="inp-pay"><option value="cash">💵 เงินสด</option><option value="card">💳 บัตร</option></select></div>
+      <div class="fg"><label>ช่องทางจ่าย</label><select id="inp-pay"></select></div>
     </div>
     <div class="form-row">
       <div class="fg full"><label>หมายเหตุ</label><input type="text" id="inp-note" placeholder="รายละเอียด" autocomplete="off"></div>
@@ -317,8 +323,21 @@ input[type=file]{display:none}
   <div class="filter-row" id="filter-row"></div>
   <div class="tx-list" id="tx-list"><div class="empty-state">ยังไม่มีรายการเดือนนี้<br>เพิ่มรายการหรืออัปโหลด slip ด้านบน</div></div>
 
-  <div class="section-title" style="margin-bottom:10px">สรุปรายจ่ายตามหมวด</div>
-  <div class="cat-breakdown" id="cat-breakdown"><div class="empty-state" style="padding:12px">ยังไม่มีข้อมูล</div></div>
+  </div><!-- /tab-record -->
+
+  <div id="tab-report" style="display:none">
+    <div class="card">
+      <div class="card-title">📈 แนวโน้ม 6 เดือน</div>
+      <div class="chart-legend">
+        <div class="lg"><span class="sw" style="background:#3B6D11"></span>รายได้</div>
+        <div class="lg"><span class="sw" style="background:#c0392b"></span>รายจ่าย</div>
+      </div>
+      <div id="chart-area"></div>
+    </div>
+
+    <div class="section-title" style="margin-bottom:10px">สรุปรายจ่ายตามหมวด</div>
+    <div class="cat-breakdown" id="cat-breakdown"><div class="empty-state" style="padding:12px">ยังไม่มีข้อมูล</div></div>
+  </div>
 
 </div>
 <div class="toast" id="toast"></div>
@@ -356,6 +375,7 @@ const CUSTOM_CAT_KEY='krid_custom_cats';
 const RECUR_KEY='krid_recurring';
 const RECUR_APPLIED_KEY='krid_recurring_applied';
 const SETTINGS_KEY='krid_settings';
+const CARDS_KEY='krid_cards';
 
 let currentMonth=new Date();currentMonth.setDate(1);
 let filterCat='all';
@@ -374,6 +394,40 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 /* ---- settings ---- */
 function loadSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')}catch(e){return{}}}
 function saveSettings(s){localStorage.setItem(SETTINGS_KEY,JSON.stringify(s))}
+
+/* ---- credit cards ---- */
+function loadCards(){try{return JSON.parse(localStorage.getItem(CARDS_KEY)||'[]')}catch(e){return[]}}
+function saveCards(c){localStorage.setItem(CARDS_KEY,JSON.stringify(c))}
+function getCard(id){return loadCards().find(c=>c.id===id)||null}
+// migrate old single-card data into the card list (run once)
+function migrateCards(){
+  if(loadCards().length)return;
+  const settings=loadSettings();
+  const data=loadData();
+  const hasLegacy=data.some(t=>t.pay==='card');
+  if(settings.stmtDay||hasLegacy){
+    const card={id:'card_legacy',name:'บัตร',stmtDay:settings.stmtDay||null};
+    saveCards([card]);
+    if(hasLegacy){data.forEach(t=>{if(t.pay==='card')t.pay='card_legacy'});saveData(data)}
+    const r=loadRecur();let rc=false;r.forEach(x=>{if(x.pay==='card'){x.pay='card_legacy';rc=true}});if(rc)saveRecur(r);
+  }
+}
+// build <option> list: cash + all cards (+ keep an unknown selected value)
+function payOptionsHtml(selected){
+  const cards=loadCards();
+  let html='<option value="cash"'+(selected==='cash'||!selected?' selected':'')+'>💵 เงินสด</option>';
+  cards.forEach(c=>{html+=`<option value="${c.id}"${selected===c.id?' selected':''}>💳 ${c.name}</option>`});
+  if(selected&&selected!=='cash'&&!cards.some(c=>c.id===selected)){
+    html+=`<option value="${selected}" selected>💳 บัตร</option>`;
+  }
+  return html;
+}
+function populatePayOptions(){document.getElementById('inp-pay').innerHTML=payOptionsHtml('cash')}
+function payLabel(pay){
+  if(!pay||pay==='cash')return{txt:'เงินสด',cls:'cash'};
+  const c=getCard(pay);
+  return{txt:c?c.name:'บัตร',cls:'card'};
+}
 
 /* ---- categories (defaults + custom) ---- */
 function loadCustomCats(){try{return JSON.parse(localStorage.getItem(CUSTOM_CAT_KEY)||'[]')}catch(e){return[]}}
@@ -422,6 +476,14 @@ function updateProcessBtn(){
   const hasPending=slipQueue.filter(s=>s.status==='pending').length>0;
   const hasKey=getApiKey().length>10;
   document.getElementById('process-btn').disabled=!(hasPending&&hasKey);
+}
+function switchTab(name){
+  const rec=name==='record';
+  document.getElementById('tab-record').style.display=rec?'':'none';
+  document.getElementById('tab-report').style.display=rec?'none':'';
+  document.getElementById('tab-btn-record').className='tab-btn'+(rec?' active':'');
+  document.getElementById('tab-btn-report').className='tab-btn'+(rec?'':' active');
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function changeMonth(dir){currentMonth.setMonth(currentMonth.getMonth()+dir);filterCat='all';render()}
 function setFilter(cat){filterCat=cat;render()}
@@ -539,7 +601,7 @@ function renderReviews(){
     </div>
     <div class="form-row">
       <div class="fg"><label>ประเภท</label><select id="rv-type" onchange="refreshReviewCats()"><option value="expense" ${isExp?'selected':''}>รายจ่าย</option><option value="income" ${!isExp?'selected':''}>รายได้</option></select></div>
-      <div class="fg"><label>ช่องทางจ่าย</label><select id="rv-pay"><option value="cash">💵 เงินสด</option><option value="card">💳 บัตร</option></select></div>
+      <div class="fg"><label>ช่องทางจ่าย</label><select id="rv-pay">${payOptionsHtml('cash')}</select></div>
     </div>
     <div class="form-row">
       <div class="fg full"><label>หมวดหมู่</label><select id="rv-cat">${cats.map(c=>`<option value="${c.id}" ${c.id===r.cat_suggestion?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select></div>
@@ -664,7 +726,7 @@ function renderRecurList(){
   if(!rules.length){el.innerHTML='<div class="empty-state" style="padding:16px 8px">ยังไม่มีรายการประจำ<br>เช่น เงินเดือน ค่าเช่า ค่า subscription</div>';return}
   el.innerHTML=rules.map(r=>{
     const cat=getCat(r.cat,r.type);
-    const payTxt=r.pay==='card'?'บัตร':'เงินสด';
+    const payTxt=payLabel(r.pay).txt;
     return`<div class="recur-item">
       <div class="recur-icon">${cat.icon}</div>
       <div class="recur-meta"><div class="recur-name">${r.name}</div><div class="recur-sub">ทุกวันที่ ${r.day} · ${cat.name} · ${payTxt}</div></div>
@@ -700,7 +762,7 @@ function openRecurModal(id){
     </div>
     <div class="form-row">
       <div class="fg"><label>หมวดหมู่</label><select id="rc-cat">${cats.map(c=>`<option value="${c.id}" ${r&&c.id===r.cat?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select></div>
-      <div class="fg"><label>ช่องทางจ่าย</label><select id="rc-pay"><option value="cash" ${r&&r.pay==='cash'?'selected':''}>💵 เงินสด</option><option value="card" ${r&&r.pay==='card'?'selected':''}>💳 บัตร</option></select></div>
+      <div class="fg"><label>ช่องทางจ่าย</label><select id="rc-pay">${payOptionsHtml(r?r.pay:'cash')}</select></div>
     </div>
     <div class="fg"><label>หมายเหตุ</label><input type="text" id="rc-note" value="${r&&r.note?r.note.replace(/"/g,'&quot;'):''}"></div>
     <div class="modal-actions">
@@ -745,59 +807,107 @@ function statementDate(year,monthIdx,day){
   const last=new Date(year,monthIdx+1,0).getDate();
   return new Date(year,monthIdx,Math.min(day,last));
 }
+function cardBillingFor(cardId,stmtDay){
+  // returns {nextBill, ps, ns} for a card's current unbilled cycle, or null if no stmtDay
+  if(!stmtDay)return null;
+  const data=loadData();
+  const cardExp=data.filter(t=>t.type==='expense'&&t.pay===cardId);
+  const today=new Date();today.setHours(0,0,0,0);
+  let ns=statementDate(today.getFullYear(),today.getMonth(),stmtDay);
+  if(ns<today)ns=statementDate(today.getFullYear(),today.getMonth()+1,stmtDay);
+  const ps=statementDate(ns.getFullYear(),ns.getMonth()-1,stmtDay);
+  const nextBill=cardExp.filter(t=>{
+    if(!t.date)return false;
+    const d=new Date(t.date+'T00:00:00');
+    return d>ps&&d<=ns;
+  }).reduce((s,t)=>s+t.amount,0);
+  return {nextBill,ps,ns};
+}
 function renderCardBill(){
   const el=document.getElementById('cardbill');
-  const settings=loadSettings();
-  const stmtDay=settings.stmtDay;
+  const cards=loadCards();
   const data=loadData();
   const mk=getMonthKey(currentMonth);
-  const cardExp=data.filter(t=>t.type==='expense'&&t.pay==='card');
-  const monthUsage=cardExp.filter(t=>t.date&&t.date.startsWith(mk)).reduce((s,t)=>s+t.amount,0);
+  const fD=d=>d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
 
-  let billingHtml='';
-  if(stmtDay){
-    const today=new Date();today.setHours(0,0,0,0);
-    // next statement date: soonest statement day >= today
-    let ns=statementDate(today.getFullYear(),today.getMonth(),stmtDay);
-    if(ns<today)ns=statementDate(today.getFullYear(),today.getMonth()+1,stmtDay);
-    // previous statement = one month before ns
-    const ps=statementDate(ns.getFullYear(),ns.getMonth()-1,stmtDay);
-    const nextBill=cardExp.filter(t=>{
-      if(!t.date)return false;
-      const d=new Date(t.date+'T00:00:00');
-      return d>ps&&d<=ns;
-    }).reduce((s,t)=>s+t.amount,0);
-    const fD=d=>d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
-    billingHtml=`
-      <div class="cb-grid">
-        <div class="cb-box"><div class="lbl">ต้องจ่ายบิลถัดไป</div><div class="val">${fmt(nextBill)}</div></div>
-        <div class="cb-box usage"><div class="lbl">ใช้บัตรเดือนนี้</div><div class="val">${fmt(monthUsage)}</div></div>
-      </div>
-      <div class="cb-cycle">รอบบิลปัจจุบัน: ${fD(ps)} – ${fD(ns)}<br>ตัดยอดวันที่ ${fD(ns)} (${ns.getFullYear()+543})</div>`;
-  }else{
-    billingHtml=`
-      <div class="cb-grid">
-        <div class="cb-box usage"><div class="lbl">ใช้บัตรเดือนนี้</div><div class="val">${fmt(monthUsage)}</div></div>
-      </div>
-      <div class="cb-cycle">ตั้งค่าวันตัดรอบบัตร เพื่อดูยอดที่ต้องจ่ายบิลถัดไป</div>`;
+  if(!cards.length){
+    el.innerHTML=`
+      <div class="card-title">💳 บัตรเครดิต<span class="title-action" onclick="openCardModal()">+ เพิ่มบัตร</span></div>
+      <div class="empty-state" style="padding:16px 8px">ยังไม่มีบัตร<br>เพิ่มบัตรเพื่อติดตามยอดที่ต้องจ่ายแต่ละใบ</div>`;
+    return;
   }
-  el.innerHTML=`
-    <div class="card-title">💳 สรุปบัตรเครดิต</div>
-    ${billingHtml}
-    <div class="cb-set-row">
-      <label>วันตัดรอบบัตร</label>
-      <input type="number" id="cb-stmt-day" min="1" max="31" placeholder="เช่น 25" value="${stmtDay||''}">
-      <button class="cb-set-btn" onclick="saveStmtDay()">บันทึก</button>
+  const cardsHtml=cards.map(c=>{
+    const monthUsage=data.filter(t=>t.type==='expense'&&t.pay===c.id&&t.date&&t.date.startsWith(mk)).reduce((s,t)=>s+t.amount,0);
+    const bill=cardBillingFor(c.id,c.stmtDay);
+    let boxes,cycle;
+    if(bill){
+      boxes=`
+        <div class="cb-box"><div class="lbl">ต้องจ่ายบิลถัดไป</div><div class="val">${fmt(bill.nextBill)}</div></div>
+        <div class="cb-box usage"><div class="lbl">ใช้เดือนนี้</div><div class="val">${fmt(monthUsage)}</div></div>`;
+      cycle=`รอบบิล: ${fD(bill.ps)} – ${fD(bill.ns)} · ตัดยอด ${fD(bill.ns)}`;
+    }else{
+      boxes=`<div class="cb-box usage"><div class="lbl">ใช้เดือนนี้</div><div class="val">${fmt(monthUsage)}</div></div>`;
+      cycle=`ยังไม่ได้ตั้งวันตัดรอบ`;
+    }
+    return `<div class="cb-card">
+      <div class="cb-card-head"><span class="cb-card-name">💳 ${c.name}${c.stmtDay?' · ตัดรอบวันที่ '+c.stmtDay:''}</span>
+        <span><button class="tx-edit" onclick="openCardModal('${c.id}')" aria-label="แก้ไข">✏️</button><button class="tx-del" onclick="deleteCard('${c.id}')" aria-label="ลบ">🗑</button></span>
+      </div>
+      <div class="cb-grid">${boxes}</div>
+      <div class="cb-cycle">${cycle}</div>
     </div>`;
+  }).join('');
+  el.innerHTML=`
+    <div class="card-title">💳 บัตรเครดิต<span class="title-action" onclick="openCardModal()">+ เพิ่มบัตร</span></div>
+    ${cardsHtml}`;
 }
-function saveStmtDay(){
-  const v=parseInt(document.getElementById('cb-stmt-day').value);
-  const settings=loadSettings();
-  if(!v||v<1||v>31){settings.stmtDay=null;saveSettings(settings);toast('ล้างวันตัดรอบแล้ว');renderCardBill();return}
-  settings.stmtDay=v;saveSettings(settings);
-  toast('✓ ตั้งวันตัดรอบบัตร: '+v);
-  renderCardBill();
+function openCardModal(id){
+  const c=id?getCard(id):null;
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';overlay.id='card-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-title">${c?'แก้ไข':'เพิ่ม'}บัตรเครดิต<button class="modal-close" onclick="closeCardModal()">×</button></div>
+    <div class="form-row">
+      <div class="fg"><label>ชื่อบัตร</label><input type="text" id="card-name" placeholder="เช่น KBank Visa" value="${c?c.name.replace(/"/g,'&quot;'):''}"></div>
+      <div class="fg"><label>วันตัดรอบ (1-31)</label><input type="number" id="card-day" min="1" max="31" placeholder="เช่น 25" value="${c&&c.stmtDay?c.stmtDay:''}"></div>
+    </div>
+    <div class="api-hint" style="margin-bottom:4px">เว้นวันตัดรอบว่างได้ ถ้ายังไม่ทราบ (จะแสดงเฉพาะยอดใช้จ่ายรวม)</div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveCard('${id||''}')">บันทึก</button>
+      <button class="btn-cancel" onclick="closeCardModal()">ยกเลิก</button>
+    </div>
+  </div>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeCardModal()});
+  document.body.appendChild(overlay);
 }
+function saveCard(id){
+  const name=document.getElementById('card-name').value.trim();
+  const dv=document.getElementById('card-day').value;
+  const day=dv?parseInt(dv):null;
+  if(!name){toast('กรุณาใส่ชื่อบัตร');return}
+  if(day!==null&&(day<1||day>31)){toast('วันตัดรอบต้องเป็น 1-31');return}
+  const cards=loadCards();
+  if(id){
+    const idx=cards.findIndex(x=>x.id===id);
+    if(idx>-1)cards[idx]={...cards[idx],name,stmtDay:day};
+  }else{
+    cards.push({id:'card_'+uid(),name,stmtDay:day});
+  }
+  saveCards(cards);
+  closeCardModal();
+  populatePayOptions();
+  render();
+  toast('✓ บันทึกบัตร: '+name);
+}
+function deleteCard(id){
+  const c=getCard(id);if(!c)return;
+  if(!confirm('ลบบัตร "'+c.name+'"? (รายการที่ผูกกับบัตรนี้จะยังอยู่ แต่จะแสดงเป็น "บัตร")'))return;
+  saveCards(loadCards().filter(x=>x.id!==id));
+  populatePayOptions();
+  render();
+  toast('ลบบัตรแล้ว');
+}
+function closeCardModal(){const el=document.getElementById('card-overlay');if(el)el.remove()}
 
 /* ---- 6-month trend chart (SVG, no deps) ---- */
 function renderChart(){
@@ -866,7 +976,8 @@ function render(){
       const d=new Date(tx.date);
       const dateStr=d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
       const badge=tx.fromSlip?'<span class="badge-slip">slip</span>':(tx.fromRecur?'<span class="badge-recur">ประจำ</span>':'');
-      const payTag=tx.pay==='card'?'<span class="pay-tag card">บัตร</span>':(tx.pay==='cash'?'<span class="pay-tag cash">เงินสด</span>':'');
+      const pl=tx.pay?payLabel(tx.pay):null;
+      const payTag=pl?`<span class="pay-tag ${pl.cls}">${pl.txt}</span>`:'';
       return`<div class="tx-item">
         <div class="tx-icon ${tx.fromSlip?'slip':tx.type}">${tx.fromSlip?'🧾':cat.icon}</div>
         <div class="tx-meta"><div class="tx-name">${tx.name}${badge}${payTag}</div><div class="tx-sub">${cat.name}${tx.note?' · '+tx.note:''}</div></div>
@@ -901,7 +1012,7 @@ function exportCSV(){
   const rows=data.filter(t=>t.date&&t.date.startsWith(mk));
   if(!rows.length){toast('ไม่มีข้อมูลเดือนนี้');return}
   const header='วันที่,ประเภท,รายการ,หมวดหมู่,ช่องทาง,จำนวนเงิน,หมายเหตุ,จาก slip,รายการประจำ';
-  const lines=rows.map(t=>{const cat=getCat(t.cat,t.type);return[t.date,t.type==='income'?'รายได้':'รายจ่าย','"'+t.name+'"',cat.name,t.pay==='card'?'บัตร':'เงินสด',t.amount,'"'+(t.note||'')+'"',t.fromSlip?'ใช่':'ไม่',t.fromRecur?'ใช่':'ไม่'].join(',')});
+  const lines=rows.map(t=>{const cat=getCat(t.cat,t.type);return[t.date,t.type==='income'?'รายได้':'รายจ่าย','"'+t.name+'"',cat.name,'"'+payLabel(t.pay).txt+'"',t.amount,'"'+(t.note||'')+'"',t.fromSlip?'ใช่':'ไม่',t.fromRecur?'ใช่':'ไม่'].join(',')});
   const csv=[header,...lines].join('\n');
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -931,7 +1042,7 @@ function openEdit(id){
     </div>
     <div class="form-row">
       <div class="fg"><label>หมวดหมู่</label><select id="edit-cat">${cats.map(c=>`<option value="${c.id}" ${c.id===tx.cat?'selected':''}>${c.icon} ${c.name}</option>`).join('')}</select></div>
-      <div class="fg"><label>ช่องทางจ่าย</label><select id="edit-pay"><option value="cash" ${tx.pay!=='card'?'selected':''}>💵 เงินสด</option><option value="card" ${tx.pay==='card'?'selected':''}>💳 บัตร</option></select></div>
+      <div class="fg"><label>ช่องทางจ่าย</label><select id="edit-pay">${payOptionsHtml(tx.pay||'cash')}</select></div>
     </div>
     <div class="form-row">
       <div class="fg full"><label>หมายเหตุ</label><input type="text" id="edit-note" value="${(tx.note||'').replace(/"/g,'&quot;')}"></div>
@@ -971,7 +1082,9 @@ function closeEdit(){
 }
 
 document.getElementById('inp-date').value=new Date().toISOString().split('T')[0];
+migrateCards();
 populateCats();
+populatePayOptions();
 loadApiKey();
 applyRecurring();
 render();
