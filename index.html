@@ -168,8 +168,16 @@ input[type=file]{display:none}
 .empty-state{text-align:center;padding:32px 16px;color:#bbb;font-size:14px;line-height:1.8}
 
 .cat-breakdown{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:14px 16px;margin-bottom:20px}
-.cat-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f5f5f5}
-.cat-row:last-child{border-bottom:none}
+.cat-group{border-bottom:1px solid #f5f5f5}
+.cat-group:last-child{border-bottom:none}
+.cat-row{display:flex;align-items:center;gap:8px;padding:8px 0;cursor:pointer}
+.cat-caret{font-size:10px;color:#bbb;width:12px;flex-shrink:0}
+.cat-sublist{padding:4px 0 10px 20px}
+.cat-subitem{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f7f7f7}
+.cat-subinfo{flex:1;min-width:0}
+.cat-subname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-subsub{font-size:11px;color:#999;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-subamt{font-size:13px;font-weight:700;color:#c0392b;flex-shrink:0}
 .cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .cat-name{font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cat-bar-wrap{width:60px;height:4px;background:#f0f0f0;border-radius:99px;overflow:hidden;flex-shrink:0}
@@ -421,6 +429,7 @@ const CARDS_KEY='krid_cards';
 
 let currentMonth=new Date();currentMonth.setDate(1);
 let filterCat='all';
+let expandedCats=new Set();
 let currentType='expense';
 let slipQueue=[];
 let pendingReviews=[];
@@ -529,6 +538,7 @@ function switchTab(name){
 }
 function changeMonth(dir){currentMonth.setMonth(currentMonth.getMonth()+dir);filterCat='all';render()}
 function setFilter(cat){filterCat=cat;render()}
+function toggleCatExpand(id){if(expandedCats.has(id))expandedCats.delete(id);else expandedCats.add(id);render()}
 function setType(t){
   currentType=t;
   document.getElementById('btn-expense').className='type-btn'+(t==='expense'?' active expense':'');
@@ -1041,7 +1051,25 @@ function render(){
     catEl.innerHTML=sortedCats.map(([id,amt])=>{
       const cat=getCat(id,'expense');
       const pct=expense>0?Math.round((amt/expense)*100):0;
-      return`<div class="cat-row"><div class="cat-dot" style="background:${cat.color}"></div><div class="cat-name">${cat.icon} ${cat.name}</div><div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:${Math.round((amt/maxV)*100)}%;background:${cat.color}"></div></div><div class="cat-amount">${fmt(amt)}</div><div class="cat-pct">${pct}%</div></div>`;
+      const open=expandedCats.has(id);
+      const row=`<div class="cat-row" onclick="toggleCatExpand('${id}')"><span class="cat-caret">${open?'▾':'▸'}</span><div class="cat-dot" style="background:${cat.color}"></div><div class="cat-name">${cat.icon} ${cat.name}</div><div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:${Math.round((amt/maxV)*100)}%;background:${cat.color}"></div></div><div class="cat-amount">${fmt(amt)}</div><div class="cat-pct">${pct}%</div></div>`;
+      let sub='';
+      if(open){
+        const items=monthData.filter(t=>t.type==='expense'&&t.cat===id).sort((a,b)=>new Date(b.date)-new Date(a.date));
+        sub=`<div class="cat-sublist">`+(items.length?items.map(tx=>{
+          const d=new Date(tx.date);const ds=d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
+          const pl=tx.pay?payLabel(tx.pay):null;
+          const payTag=pl?`<span class="pay-tag ${pl.cls}">${pl.txt}</span>`:'';
+          const badge=tx.fromSlip?'<span class="badge-slip">slip</span>':(tx.fromRecur?'<span class="badge-recur">ประจำ</span>':'');
+          return`<div class="cat-subitem">
+            <div class="cat-subinfo"><div class="cat-subname">${tx.name}${badge}${payTag}</div><div class="cat-subsub">${ds}${tx.note?' · '+tx.note:''}</div></div>
+            <div class="cat-subamt">${fmt(tx.amount)}</div>
+            <button class="tx-edit" onclick="event.stopPropagation();openEdit('${tx.id}')" aria-label="แก้ไข">✏️</button>
+            <button class="tx-del" onclick="event.stopPropagation();deleteTx('${tx.id}')" aria-label="ลบ">🗑</button>
+          </div>`;
+        }).join(''):'<div class="empty-state" style="padding:10px">ไม่มีรายการ</div>')+`</div>`;
+      }
+      return`<div class="cat-group">${row}${sub}</div>`;
     }).join('');
   }
   renderCardBill();
