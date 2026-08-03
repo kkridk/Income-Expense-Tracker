@@ -1035,6 +1035,7 @@ function render(){
         <div class="tx-meta"><div class="tx-name">${tx.name}${badge}${payTag}</div><div class="tx-sub">${cat.name}${tx.note?' · '+tx.note:''}</div></div>
         <div class="tx-right"><div class="tx-amount ${tx.type}">${tx.type==='expense'?'- ':'+ '}${fmt(tx.amount)}</div><div class="tx-date">${dateStr}</div></div>
         <div style="display:flex;gap:2px;flex-shrink:0">
+          ${tx.type==='expense'&&tx.cat==='invest-out'?`<button class="tx-edit" onclick="convertExpenseToInvest('${tx.id}')" aria-label="ย้ายไปพอร์ต">📈</button>`:''}
           <button class="tx-edit" onclick="openEdit('${tx.id}')" aria-label="แก้ไข">✏️</button>
           <button class="tx-del" onclick="deleteTx('${tx.id}')" aria-label="ลบ">🗑</button>
         </div>
@@ -1064,6 +1065,7 @@ function render(){
           return`<div class="cat-subitem">
             <div class="cat-subinfo"><div class="cat-subname">${tx.name}${badge}${payTag}</div><div class="cat-subsub">${ds}${tx.note?' · '+tx.note:''}</div></div>
             <div class="cat-subamt">${fmt(tx.amount)}</div>
+            ${tx.cat==='invest-out'?`<button class="tx-edit" onclick="event.stopPropagation();convertExpenseToInvest('${tx.id}')" aria-label="ย้ายไปพอร์ต">📈</button>`:''}
             <button class="tx-edit" onclick="event.stopPropagation();openEdit('${tx.id}')" aria-label="แก้ไข">✏️</button>
             <button class="tx-del" onclick="event.stopPropagation();deleteTx('${tx.id}')" aria-label="ลบ">🗑</button>
           </div>`;
@@ -1269,9 +1271,16 @@ function renderInvest(){
   }
 }
 
-function openInvestModal(kind,symbol){
+function convertExpenseToInvest(id){
+  const tx=loadData().find(t=>t.id===id);if(!tx)return;
+  switchTab('invest');
+  openInvestModal('buy',(tx.name||'').toUpperCase(),{name:tx.name,date:tx.date,note:tx.note,sourceTxId:tx.id,amountHint:tx.amount});
+}
+function openInvestModal(kind,symbol,prefill){
   kind=kind||'buy';
-  const today=new Date().toISOString().split('T')[0];
+  prefill=prefill||{};
+  window._convertFromTx=prefill.sourceTxId||null;
+  const today=prefill.date||new Date().toISOString().split('T')[0];
   const overlay=document.createElement('div');
   overlay.className='modal-overlay';overlay.id='invest-overlay';
   overlay.innerHTML=`<div class="modal">
@@ -1282,9 +1291,10 @@ function openInvestModal(kind,symbol){
       <button class="seg-btn" id="inv-seg-dividend" onclick="switchInvestKind('dividend')">ปันผล</button>
     </div>
     <div class="form-row">
-      <div class="fg"><label>สัญลักษณ์ (เช่น AIS)</label><input type="text" id="inv-symbol" value="${symbol||''}" autocomplete="off" style="text-transform:uppercase"></div>
-      <div class="fg"><label>ชื่อ (ถ้ามี)</label><input type="text" id="inv-name" autocomplete="off"></div>
+      <div class="fg"><label>สัญลักษณ์ (เช่น AIS)</label><input type="text" id="inv-symbol" value="${(symbol||'').replace(/"/g,'&quot;')}" autocomplete="off" style="text-transform:uppercase"></div>
+      <div class="fg"><label>ชื่อ (ถ้ามี)</label><input type="text" id="inv-name" value="${(prefill.name||'').replace(/"/g,'&quot;')}" autocomplete="off"></div>
     </div>
+    ${prefill.amountHint?`<div class="api-hint" style="margin:-4px 0 12px;color:#534AB7">ย้ายจากรายจ่ายเดิม ${fmt(prefill.amountHint)} — กรอกจำนวนหุ้น × ราคาให้รวมได้ประมาณนี้ แล้วรายจ่ายเดิมจะถูกลบให้อัตโนมัติ</div>`:''}
     <div id="inv-trade-fields">
       <div class="form-row three">
         <div class="fg"><label>จำนวนหุ้น</label><input type="number" id="inv-shares" inputmode="decimal" placeholder="0"></div>
@@ -1297,7 +1307,7 @@ function openInvestModal(kind,symbol){
     </div>
     <div class="form-row">
       <div class="fg"><label>วันที่</label><input type="date" id="inv-date" value="${today}"></div>
-      <div class="fg"><label>หมายเหตุ</label><input type="text" id="inv-note" autocomplete="off"></div>
+      <div class="fg"><label>หมายเหตุ</label><input type="text" id="inv-note" value="${(prefill.note||'').replace(/"/g,'&quot;')}" autocomplete="off"></div>
     </div>
     <div class="modal-actions">
       <button class="btn-save" onclick="saveInvestEvent()">บันทึก</button>
@@ -1343,10 +1353,12 @@ function saveInvestEvent(){
     if(prices[symbol]==null){prices[symbol]=price;savePrices(prices)}
   }
   saveInvest(events);
+  const conv=window._convertFromTx;
   closeInvestModal();renderInvest();
-  toast('✓ บันทึกแล้ว: '+symbol);
+  if(conv){saveData(loadData().filter(t=>t.id!==conv));render();toast('✓ ย้ายไปพอร์ตแล้ว: '+symbol);}
+  else toast('✓ บันทึกแล้ว: '+symbol);
 }
-function closeInvestModal(){const el=document.getElementById('invest-overlay');if(el)el.remove()}
+function closeInvestModal(){const el=document.getElementById('invest-overlay');if(el)el.remove();window._convertFromTx=null;}
 
 function openPriceModal(symbol){
   const prices=loadPrices();
