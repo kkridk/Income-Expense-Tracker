@@ -215,6 +215,37 @@ input[type=file]{display:none}
 .recur-amt.expense{color:#c0392b}
 .recur-amt.income{color:#3B6D11}
 
+/* Investment portfolio */
+.port-summary{background:#fff;border:1px solid #ebebeb;border-radius:12px;padding:16px;margin-bottom:14px}
+.port-hero{margin-bottom:12px}
+.port-hero .lbl{font-size:12px;color:#888;margin-bottom:4px}
+.port-hero .val{font-size:26px;font-weight:800}
+.port-hero .pl{font-size:14px;font-weight:700;margin-top:4px}
+.port-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.port-box{background:#faf9fc;border:1px solid #eee;border-radius:10px;padding:10px 12px}
+.port-box .lbl{font-size:11px;color:#888;margin-bottom:4px}
+.port-box .val{font-size:15px;font-weight:700}
+.pl-up{color:#3B6D11}.pl-down{color:#c0392b}.pl-flat{color:#666}
+.holding{border:1px solid #eee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fcfbfe}
+.holding:last-child{margin-bottom:0}
+.holding-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.holding-sym{font-size:15px;font-weight:800}
+.holding-sub{font-size:12px;color:#999;font-weight:500}
+.holding-val{text-align:right}
+.holding-mv{font-size:15px;font-weight:700}
+.holding-pl{font-size:12px;font-weight:700;margin-top:2px}
+.holding-detail{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#777;margin-bottom:8px}
+.holding-actions{display:flex;gap:6px}
+.h-btn{flex:1;border:1px solid #ddd;background:#fff;border-radius:8px;padding:8px;font-size:12px;font-weight:600;color:#555;cursor:pointer;min-height:38px}
+.h-btn:active{background:#f5f5f3}
+.seg{display:flex;gap:6px;margin-bottom:14px}
+.seg-btn{flex:1;padding:11px;border:1px solid #ddd;border-radius:10px;background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:#888;min-height:46px}
+.seg-btn.active{background:#eef0fb;color:#534AB7;border-color:#b9bef0}
+.invest-badge{font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;margin-right:6px}
+.invest-badge.buy{background:#eef0fb;color:#534AB7}
+.invest-badge.sell{background:#eaf3de;color:#3B6D11}
+.invest-badge.dividend{background:#fdf2e0;color:#BA7517}
+
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:#1a1a1a;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;opacity:0;transition:all .2s;pointer-events:none;z-index:999;white-space:nowrap;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
@@ -262,6 +293,7 @@ input[type=file]{display:none}
   <div class="tab-bar">
     <button class="tab-btn active" id="tab-btn-record" onclick="switchTab('record')">📝 บันทึก</button>
     <button class="tab-btn" id="tab-btn-report" onclick="switchTab('report')">📊 สรุป</button>
+    <button class="tab-btn" id="tab-btn-invest" onclick="switchTab('invest')">📈 ลงทุน</button>
   </div>
 
   <div id="tab-record">
@@ -337,6 +369,16 @@ input[type=file]{display:none}
 
     <div class="section-title" style="margin-bottom:10px">สรุปรายจ่ายตามหมวด</div>
     <div class="cat-breakdown" id="cat-breakdown"><div class="empty-state" style="padding:12px">ยังไม่มีข้อมูล</div></div>
+  </div>
+
+  <div id="tab-invest" style="display:none">
+    <div class="port-summary" id="port-summary"></div>
+    <div class="card">
+      <div class="card-title">📊 พอร์ตหุ้น / กองทุน<span class="title-action" onclick="openInvestModal()">+ รายการ</span></div>
+      <div id="holdings-list"></div>
+    </div>
+    <div class="section-header"><span class="section-title">ประวัติการลงทุน</span></div>
+    <div class="tx-list" id="invest-log"><div class="empty-state">ยังไม่มีรายการลงทุน</div></div>
   </div>
 
 </div>
@@ -478,12 +520,12 @@ function updateProcessBtn(){
   document.getElementById('process-btn').disabled=!(hasPending&&hasKey);
 }
 function switchTab(name){
-  const rec=name==='record';
-  document.getElementById('tab-record').style.display=rec?'':'none';
-  document.getElementById('tab-report').style.display=rec?'none':'';
-  document.getElementById('tab-btn-record').className='tab-btn'+(rec?' active':'');
-  document.getElementById('tab-btn-report').className='tab-btn'+(rec?'':' active');
-  window.scrollTo({top:0,behavior:'smooth'});
+  ['record','report','invest'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=(t===name?'':'none');
+    document.getElementById('tab-btn-'+t).className='tab-btn'+(t===name?' active':'');
+  });
+  if(name==='invest')renderInvest();
+  try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}
 }
 function changeMonth(dir){currentMonth.setMonth(currentMonth.getMonth()+dir);filterCat='all';render()}
 function setFilter(cat){filterCat=cat;render()}
@@ -1079,6 +1121,233 @@ function saveEdit(id){
 function closeEdit(){
   const el=document.getElementById('edit-overlay');
   if(el)el.remove();
+}
+
+/* ---- investment portfolio ---- */
+const INVEST_KEY='krid_invest';
+const PRICES_KEY='krid_prices';
+function loadInvest(){try{return JSON.parse(localStorage.getItem(INVEST_KEY)||'[]')}catch(e){return[]}}
+function saveInvest(x){localStorage.setItem(INVEST_KEY,JSON.stringify(x))}
+function loadPrices(){try{return JSON.parse(localStorage.getItem(PRICES_KEY)||'{}')}catch(e){return{}}}
+function savePrices(p){localStorage.setItem(PRICES_KEY,JSON.stringify(p))}
+function fmtP(n){return '฿'+Number(n).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2})}
+function fmtSigned(n){return (n<0?'-':'+')+'฿'+Math.abs(Math.round(n)).toLocaleString('th-TH')}
+function plClass(n){return n>0?'pl-up':n<0?'pl-down':'pl-flat'}
+function fmtShares(n){return Number(n).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:4})}
+
+function computePositions(){
+  const events=loadInvest();
+  const prices=loadPrices();
+  const bySym={};
+  events.forEach(e=>{
+    const s=e.symbol;
+    if(!bySym[s])bySym[s]={symbol:s,name:e.name||s,buyShares:0,buyCost:0,sellShares:0,realized:0,dividends:0};
+    const p=bySym[s];
+    if(e.name)p.name=e.name;
+    if(e.kind==='buy'){p.buyShares+=e.shares;p.buyCost+=e.shares*e.price+(e.fee||0);}
+    else if(e.kind==='sell'){p.sellShares+=e.shares;}
+    else if(e.kind==='dividend'){p.dividends+=e.amount;}
+  });
+  // second pass for realized using avg cost
+  const positions=[];
+  const totals={marketValue:0,invested:0,unrealPL:0,realizedPL:0,dividends:0};
+  Object.values(bySym).forEach(p=>{
+    const avgCost=p.buyShares>0?p.buyCost/p.buyShares:0;
+    // realized: recompute from sells
+    let realized=0;
+    events.filter(e=>e.symbol===p.symbol&&e.kind==='sell').forEach(e=>{
+      realized+=e.shares*e.price-(e.fee||0)-e.shares*avgCost;
+    });
+    const netShares=p.buyShares-p.sellShares;
+    const priceSet=prices[p.symbol]!=null;
+    const curPrice=priceSet?prices[p.symbol]:avgCost;
+    const invested=netShares*avgCost;
+    const marketValue=netShares*curPrice;
+    const unrealPL=marketValue-invested;
+    const unrealPct=invested>0?(unrealPL/invested)*100:0;
+    totals.realizedPL+=realized;
+    totals.dividends+=p.dividends;
+    if(netShares>0.00001){
+      totals.marketValue+=marketValue;totals.invested+=invested;totals.unrealPL+=unrealPL;
+    }
+    positions.push({symbol:p.symbol,name:p.name,netShares,avgCost,curPrice,priceSet,invested,marketValue,unrealPL,unrealPct,realized,dividends:p.dividends});
+  });
+  return {positions,totals};
+}
+
+function renderInvest(){
+  const {positions,totals}=computePositions();
+  const held=positions.filter(p=>p.netShares>0.00001).sort((a,b)=>b.marketValue-a.marketValue);
+  // summary
+  const ps=document.getElementById('port-summary');
+  if(!loadInvest().length){
+    ps.innerHTML=`<div class="port-hero"><div class="lbl">มูลค่าพอร์ตปัจจุบัน</div><div class="val">฿0</div></div>
+      <div class="cb-cycle" style="color:#999;font-size:13px">ยังไม่มีการลงทุน แตะ "+ รายการ" เพื่อบันทึกการซื้อหุ้น/กองทุน</div>`;
+  }else{
+    ps.innerHTML=`
+      <div class="port-hero">
+        <div class="lbl">มูลค่าพอร์ตปัจจุบัน</div>
+        <div class="val">${fmt(totals.marketValue)}</div>
+        <div class="pl ${plClass(totals.unrealPL)}">${fmtSigned(totals.unrealPL)} (${totals.invested>0?(totals.unrealPL>=0?'+':'')+((totals.unrealPL/totals.invested)*100).toFixed(1):'0.0'}%) ยังไม่รับ</div>
+      </div>
+      <div class="port-grid">
+        <div class="port-box"><div class="lbl">ต้นทุนที่ถืออยู่</div><div class="val">${fmt(totals.invested)}</div></div>
+        <div class="port-box"><div class="lbl">กำไร/ขาดทุนที่รับแล้ว</div><div class="val ${plClass(totals.realizedPL)}">${fmtSigned(totals.realizedPL)}</div></div>
+        <div class="port-box"><div class="lbl">เงินปันผลรวม</div><div class="val pl-up">${totals.dividends>0?'+':''}${fmt(totals.dividends)}</div></div>
+        <div class="port-box"><div class="lbl">กำไรรวม (รับแล้ว+ปันผล)</div><div class="val ${plClass(totals.realizedPL+totals.dividends)}">${fmtSigned(totals.realizedPL+totals.dividends)}</div></div>
+      </div>`;
+  }
+  // holdings
+  const hl=document.getElementById('holdings-list');
+  if(!held.length){
+    hl.innerHTML='<div class="empty-state" style="padding:16px 8px">ยังไม่มีหุ้นที่ถืออยู่</div>';
+  }else{
+    hl.innerHTML=held.map(p=>`
+      <div class="holding">
+        <div class="holding-head">
+          <div><div class="holding-sym">${p.symbol}</div><div class="holding-sub">${p.name!==p.symbol?p.name:''}</div></div>
+          <div class="holding-val"><div class="holding-mv">${fmt(p.marketValue)}</div><div class="holding-pl ${plClass(p.unrealPL)}">${fmtSigned(p.unrealPL)} (${p.unrealPct>=0?'+':''}${p.unrealPct.toFixed(1)}%)</div></div>
+        </div>
+        <div class="holding-detail">
+          <span>${fmtShares(p.netShares)} หุ้น</span>
+          <span>ต้นทุนเฉลี่ย ${fmtP(p.avgCost)}</span>
+          <span>ราคาปัจจุบัน ${fmtP(p.curPrice)}${p.priceSet?'':' (=ต้นทุน)'}</span>
+          ${p.dividends>0?`<span>ปันผลสะสม ${fmt(p.dividends)}</span>`:''}
+        </div>
+        <div class="holding-actions">
+          <button class="h-btn" onclick="openPriceModal('${p.symbol}')">💹 อัปเดตราคา</button>
+          <button class="h-btn" onclick="openInvestModal('buy','${p.symbol}')">+ ซื้อเพิ่ม</button>
+          <button class="h-btn" onclick="openInvestModal('sell','${p.symbol}')">- ขาย</button>
+        </div>
+      </div>`).join('');
+  }
+  // log
+  const log=document.getElementById('invest-log');
+  const events=[...loadInvest()].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!events.length){log.innerHTML='<div class="empty-state">ยังไม่มีรายการลงทุน</div>';}
+  else{
+    log.innerHTML=events.map(e=>{
+      const d=new Date(e.date);const dateStr=d.getDate()+' '+MONTHS_TH[d.getMonth()].slice(0,3);
+      const kindTh=e.kind==='buy'?'ซื้อ':e.kind==='sell'?'ขาย':'ปันผล';
+      let sub,amt,amtCls;
+      if(e.kind==='dividend'){sub='เงินปันผล';amt='+ '+fmt(e.amount);amtCls='income';}
+      else{sub=fmtShares(e.shares)+' หุ้น @ '+fmtP(e.price)+(e.fee?' · ค่าธรรมเนียม '+fmt(e.fee):'');amt=(e.kind==='buy'?'- ':'+ ')+fmt(e.shares*e.price);amtCls=e.kind==='buy'?'expense':'income';}
+      return`<div class="tx-item">
+        <div class="tx-meta"><div class="tx-name"><span class="invest-badge ${e.kind}">${kindTh}</span>${e.symbol}</div><div class="tx-sub">${sub}${e.note?' · '+e.note:''}</div></div>
+        <div class="tx-right"><div class="tx-amount ${amtCls}">${amt}</div><div class="tx-date">${dateStr}</div></div>
+        <button class="tx-del" onclick="deleteInvest('${e.id}')" aria-label="ลบ">🗑</button>
+      </div>`;
+    }).join('');
+  }
+}
+
+function openInvestModal(kind,symbol){
+  kind=kind||'buy';
+  const today=new Date().toISOString().split('T')[0];
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';overlay.id='invest-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-title">บันทึกการลงทุน<button class="modal-close" onclick="closeInvestModal()">×</button></div>
+    <div class="seg">
+      <button class="seg-btn" id="inv-seg-buy" onclick="switchInvestKind('buy')">ซื้อ</button>
+      <button class="seg-btn" id="inv-seg-sell" onclick="switchInvestKind('sell')">ขาย</button>
+      <button class="seg-btn" id="inv-seg-dividend" onclick="switchInvestKind('dividend')">ปันผล</button>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>สัญลักษณ์ (เช่น AIS)</label><input type="text" id="inv-symbol" value="${symbol||''}" autocomplete="off" style="text-transform:uppercase"></div>
+      <div class="fg"><label>ชื่อ (ถ้ามี)</label><input type="text" id="inv-name" autocomplete="off"></div>
+    </div>
+    <div id="inv-trade-fields">
+      <div class="form-row three">
+        <div class="fg"><label>จำนวนหุ้น</label><input type="number" id="inv-shares" inputmode="decimal" placeholder="0"></div>
+        <div class="fg"><label>ราคา/หุ้น (฿)</label><input type="number" id="inv-price" inputmode="decimal" placeholder="0"></div>
+        <div class="fg"><label>ค่าธรรมเนียม (฿)</label><input type="number" id="inv-fee" inputmode="decimal" placeholder="0"></div>
+      </div>
+    </div>
+    <div id="inv-div-fields" style="display:none">
+      <div class="form-row"><div class="fg full"><label>เงินปันผลที่ได้รับ (฿)</label><input type="number" id="inv-amount" inputmode="decimal" placeholder="0"></div></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>วันที่</label><input type="date" id="inv-date" value="${today}"></div>
+      <div class="fg"><label>หมายเหตุ</label><input type="text" id="inv-note" autocomplete="off"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveInvestEvent()">บันทึก</button>
+      <button class="btn-cancel" onclick="closeInvestModal()">ยกเลิก</button>
+    </div>
+  </div>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closeInvestModal()});
+  document.body.appendChild(overlay);
+  switchInvestKind(kind);
+}
+function switchInvestKind(k){
+  window._invKind=k;
+  ['buy','sell','dividend'].forEach(x=>document.getElementById('inv-seg-'+x).className='seg-btn'+(x===k?' active':''));
+  document.getElementById('inv-trade-fields').style.display=(k==='dividend')?'none':'';
+  document.getElementById('inv-div-fields').style.display=(k==='dividend')?'':'none';
+}
+function saveInvestEvent(){
+  const kind=window._invKind||'buy';
+  const symbol=document.getElementById('inv-symbol').value.trim().toUpperCase();
+  const name=document.getElementById('inv-name').value.trim();
+  const date=document.getElementById('inv-date').value;
+  const note=document.getElementById('inv-note').value.trim();
+  if(!symbol||!date){toast('กรุณาใส่สัญลักษณ์และวันที่');return}
+  const events=loadInvest();
+  if(kind==='dividend'){
+    const amount=parseFloat(document.getElementById('inv-amount').value);
+    if(!amount||amount<=0){toast('กรุณาใส่จำนวนเงินปันผล');return}
+    events.push({id:'iv_'+uid(),kind,symbol,name,amount,date,note});
+  }else{
+    const shares=parseFloat(document.getElementById('inv-shares').value);
+    const price=parseFloat(document.getElementById('inv-price').value);
+    const fee=parseFloat(document.getElementById('inv-fee').value)||0;
+    if(!shares||shares<=0||!price||price<=0){toast('กรุณาใส่จำนวนหุ้นและราคา');return}
+    if(kind==='sell'){
+      const {positions}=computePositions();
+      const pos=positions.find(p=>p.symbol===symbol);
+      const held=pos?pos.netShares:0;
+      if(shares>held+0.00001){toast('ขายเกินจำนวนที่ถืออยู่ ('+fmtShares(held)+' หุ้น)');return}
+    }
+    events.push({id:'iv_'+uid(),kind,symbol,name,shares,price,fee,date,note});
+    // set current price if not yet set, so market value shows
+    const prices=loadPrices();
+    if(prices[symbol]==null){prices[symbol]=price;savePrices(prices)}
+  }
+  saveInvest(events);
+  closeInvestModal();renderInvest();
+  toast('✓ บันทึกแล้ว: '+symbol);
+}
+function closeInvestModal(){const el=document.getElementById('invest-overlay');if(el)el.remove()}
+
+function openPriceModal(symbol){
+  const prices=loadPrices();
+  const cur=prices[symbol]!=null?prices[symbol]:'';
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';overlay.id='price-overlay';
+  overlay.innerHTML=`<div class="modal">
+    <div class="modal-title">อัปเดตราคา ${symbol}<button class="modal-close" onclick="closePriceModal()">×</button></div>
+    <div class="form-row"><div class="fg full"><label>ราคาปัจจุบัน/หุ้น (฿)</label><input type="number" id="price-val" inputmode="decimal" value="${cur}" placeholder="0"></div></div>
+    <div class="api-hint" style="margin-bottom:4px">กรอกราคาล่าสุดของหุ้น เพื่อคำนวณกำไร/ขาดทุนที่ยังไม่รับ</div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="savePrice('${symbol}')">บันทึก</button>
+      <button class="btn-cancel" onclick="closePriceModal()">ยกเลิก</button>
+    </div>
+  </div>`;
+  overlay.addEventListener('click',e=>{if(e.target===overlay)closePriceModal()});
+  document.body.appendChild(overlay);
+}
+function savePrice(symbol){
+  const v=parseFloat(document.getElementById('price-val').value);
+  if(!v||v<0){toast('กรุณาใส่ราคา');return}
+  const prices=loadPrices();prices[symbol]=v;savePrices(prices);
+  closePriceModal();renderInvest();toast('✓ อัปเดตราคา '+symbol);
+}
+function closePriceModal(){const el=document.getElementById('price-overlay');if(el)el.remove()}
+
+function deleteInvest(id){
+  if(!confirm('ลบรายการลงทุนนี้?'))return;
+  saveInvest(loadInvest().filter(e=>e.id!==id));renderInvest();
 }
 
 document.getElementById('inp-date').value=new Date().toISOString().split('T')[0];
